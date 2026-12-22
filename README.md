@@ -2,9 +2,9 @@
 
 Paste a public GitHub repository link, ask questions about the code, and get answers that cite exact files and line numbers.
 
-**Status:** milestones 1 to 3, 5 and 6 of 9 are built. It can download a public repository, split its Python code into functions and classes, search them by keyword, by meaning, or both, and stream answers whose citations the server has checked. People can sign up, and their chats are saved. Milestone 4, measuring search quality, is in progress.
+**Status:** milestones 1 to 3 and 5 to 7 of 9 are built. It can download a public repository, split its Python code into functions and classes, search them by keyword, by meaning, or both, and stream answers whose citations the server has checked. People can sign up, ask in the browser, click a citation to see the code, and come back to saved chats. Milestone 4, measuring search quality, is in progress.
 
-## How it will work
+## How it works
 
 ```mermaid
 flowchart LR
@@ -53,7 +53,9 @@ npm run dev
 
 Open http://localhost:5173.
 
-There is no page for this yet. To try it, open http://localhost:8000/docs in Chrome, Edge or Firefox and create an account with `POST /api/auth/signup`, which also logs you in. Then choose `POST /api/repositories`, and send `{"url": "https://github.com/pallets/flask"}`. Then use `GET /api/repositories/{repository_id}` to follow its progress, `POST /api/repositories/{repository_id}/search` to search it, and `POST /api/repositories/{repository_id}/ask` to ask a question. On the free Gemini tier, expect about a minute for every 100 chunks.
+Create an account, paste a link such as `https://github.com/pallets/itsdangerous`, and ask a question once it is ready. On the free Gemini tier, expect about a minute for every 100 pieces of code, and at most 1,000 pieces a day.
+
+The API can also be tried on its own at http://localhost:8000/docs.
 
 ## Tests
 

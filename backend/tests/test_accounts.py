@@ -169,4 +169,4 @@ def test_everything_else_needs_a_login(migrated, visitor):
                 sent = body if method == "post" else None
                 assert visitor.request(method.upper(), url, json=sent).status_code == 401, url
                 checked += 1
-    assert checked >= 8
+    assert checked >= 10

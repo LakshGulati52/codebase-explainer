@@ -1,20 +1,660 @@
+/* Black on white, with one colour: the yellow of a highlighter, only ever used for cited code. */
 :root {
   color-scheme: light dark;
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
+  --page: light-dark(#ffffff, #161615);
+  --side: light-dark(#f1f1ee, #1f1f1d);
+  --ink: light-dark(#161615, #eeeeea);
+  --quiet: light-dark(#5c5c57, #a9a9a2);
+  --edge: light-dark(#d8d8d3, #3a3a37);
+  --mark: light-dark(#ffe45c, #5c4d00);
+  --mark-ink: light-dark(#161615, #fff3b0);
+  --bad: light-dark(#a3201a, #ff9d94);
+  --mono: ui-monospace, "Cascadia Code", Consolas, Menlo, monospace;
 }
 
-main {
-  max-width: 42rem;
-  margin: 4rem auto;
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 16px/1.55 system-ui, "Segoe UI", sans-serif;
+}
+
+h1,
+h2,
+p,
+ul,
+ol,
+figure,
+pre {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+h1 {
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: 1rem;
+}
+
+a {
+  color: inherit;
+}
+
+small {
+  display: block;
+  color: var(--quiet);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+input {
+  min-height: 44px;
+}
+
+button {
   padding: 0 1rem;
+  background: none;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  cursor: pointer;
 }
 
-.status {
-  border-left: 4px solid #b7791f;
-  padding-left: 0.75rem;
+button:hover:not(:disabled) {
+  background: var(--side);
 }
 
-.status.ready {
-  border-color: #2f855a;
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+button.primary {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--page);
+  font-weight: 600;
+}
+
+button.primary:hover:not(:disabled) {
+  background: var(--quiet);
+}
+
+button.link {
+  border: 0;
+  padding: 0;
+  text-decoration: underline;
+}
+
+input,
+textarea {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  background: var(--page);
+  border: 1px solid var(--quiet);
+  border-radius: 6px;
+}
+
+:focus-visible {
+  outline: 3px solid light-dark(#1a5fd0, #8ab8ff);
+  outline-offset: 2px;
+}
+
+[role="alert"] {
+  color: var(--bad);
+}
+
+.quiet {
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+
+.notice {
+  padding: 0.5rem 0.75rem;
+  background: var(--side);
+  border-radius: 6px;
+  font-size: 0.875rem;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.question {
+  width: fit-content;
+  max-width: 85%;
+  margin-left: auto;
+  padding: 0.6rem 0.9rem;
+  background: var(--side);
+  border-radius: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* A citation number looks like the lines it points at. */
+.cite {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5em;
+  min-height: 1.5em;
+  margin: 0 0.1em 0 0.25em;
+  padding: 0 0.35em;
+  background: var(--mark);
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--mark-ink);
+  font-family: system-ui, sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+button.cite:hover:not(:disabled) {
+  background: var(--mark);
+  border-color: currentColor;
+}
+
+.cite[aria-pressed="true"] {
+  border-color: currentColor;
+}
+
+/* Code. No ligatures: a font that joins '->' into an arrow shows code that isn't there. */
+code {
+  font-family: var(--mono);
+  font-variant-ligatures: none;
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
+.code {
+  overflow: auto;
+}
+
+.code pre {
+  width: max-content;
+  min-width: 100%;
+  font: 0.8125rem/1.6 var(--mono);
+  font-variant-ligatures: none; /* after 'font', which resets it */
+  tab-size: 4;
+}
+
+.line {
+  display: block;
+  padding-right: 1rem;
+}
+
+.number {
+  display: inline-block;
+  width: 5ch;
+  margin-right: 1.5ch;
+  color: var(--quiet);
+  text-align: right;
+  user-select: none;
+}
+
+.line.cited,
+.line.cited .number {
+  background: var(--mark);
+  color: var(--mark-ink);
+}
+
+/* Waiting and login */
+.waiting {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  height: 100%;
+  padding: 1rem;
+  text-align: center;
+}
+
+.login {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  min-height: 100%;
+}
+
+.pitch {
+  display: grid;
+  align-content: center;
+  gap: 1.25rem;
+  padding: clamp(1.5rem, 5vw, 5rem);
+  background: var(--side);
+}
+
+.pitch > p {
+  max-width: 34rem;
+  font-size: 1.125rem;
+}
+
+.pitch figure {
+  display: grid;
+  gap: 0.9rem;
+  max-width: 42rem;
+  margin-top: 1rem;
+  padding: 1.25rem;
+  background: var(--page);
+  border-radius: 10px;
+}
+
+.pitch figcaption {
+  color: var(--quiet);
+  font-size: 0.8125rem;
+}
+
+.login form {
+  display: grid;
+  align-content: center;
+  gap: 0.6rem;
+  width: 100%;
+  max-width: 26rem;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+}
+
+.login h2 {
+  margin-bottom: 0.5rem;
+  font-size: 1.5rem;
+}
+
+.login .primary {
+  margin-top: 0.75rem;
+}
+
+label {
+  font-weight: 600;
+}
+
+/* Workspace */
+.workspace {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  height: 100%;
+}
+
+.top {
+  display: none;
+}
+
+nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  overflow: hidden;
+  background: var(--side);
+}
+
+nav a {
+  text-decoration: none;
+}
+
+nav .brand {
+  font-weight: 700;
+}
+
+nav .new {
+  padding: 0.6rem 0.75rem;
+  background: var(--page);
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+nav h2 {
+  margin-top: 0.5rem;
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+
+nav ul {
+  flex: 1;
+  overflow-y: auto;
+}
+
+nav li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  border-radius: 6px;
+}
+
+nav li:hover,
+nav li:has([aria-current]) {
+  background: var(--page);
+}
+
+nav li a {
+  padding: 0.45rem 0.6rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+nav li button {
+  min-width: 44px;
+  padding: 0;
+  border: 0;
+  color: var(--quiet);
+  font-size: 1.25rem;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.account span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account button {
+  flex: none;
+}
+
+.home {
+  display: grid;
+  align-content: center;
+  gap: 2rem;
+  width: 100%;
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+  overflow-y: auto;
+}
+
+.home form {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.row button {
+  flex: none;
+}
+
+.ready {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.ready a {
+  display: block;
+  padding: 0.75rem 1rem;
+  background: var(--side);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.ready a:hover strong {
+  text-decoration: underline;
+}
+
+/* Chat */
+.reading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  height: 100%;
+  overflow: hidden;
+}
+
+.reading.with-code {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.chat {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  overflow: hidden;
+}
+
+.scroll {
+  overflow-y: auto;
+}
+
+.column {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.column h1 small {
+  margin-top: 0.35rem;
+}
+
+.column h1 {
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.ideas {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+
+.ideas button {
+  text-align: left;
+}
+
+.progress,
+.failed {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+}
+
+progress {
+  width: 100%;
+  accent-color: var(--ink);
+}
+
+.answer {
+  overflow-wrap: anywhere;
+}
+
+.answer > * + * {
+  margin-top: 0.75rem;
+}
+
+.answer :is(h1, h2, h3, h4) {
+  font-size: 1.0625rem;
+}
+
+.answer :is(ul, ol):not(.sources) {
+  padding-left: 1.4rem;
+}
+
+.answer ul:not(.sources) {
+  list-style: disc;
+}
+
+.answer ol:not(.sources) {
+  list-style: decimal;
+}
+
+.answer pre {
+  padding: 0.75rem;
+  overflow-x: auto;
+  background: var(--side);
+  border-radius: 6px;
+}
+
+.answer pre code {
+  overflow-wrap: normal;
+}
+
+.sources {
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--edge);
+}
+
+.sources button {
+  min-height: 36px;
+  padding: 0.25rem 0.5rem 0.25rem 0;
+  border: 0;
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+.sources [aria-pressed="true"] {
+  font-weight: 600;
+}
+
+.ask {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 0.75rem 1.5rem max(1rem, env(safe-area-inset-bottom));
+}
+
+.ask textarea {
+  resize: none;
+}
+
+.code-panel {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+  background: var(--page);
+  border-left: 1px solid var(--edge);
+}
+
+.code-panel header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--edge);
+}
+
+.code-panel header div {
+  flex: 1;
+}
+
+.code-panel h2 {
+  overflow-wrap: anywhere;
+}
+
+.code-panel > p {
+  padding: 1rem;
+}
+
+.code-panel .code {
+  padding: 0.5rem 0;
+}
+
+/* Laptop halves and tablets: the code covers the chat instead of squeezing it. */
+@media (max-width: 1100px) {
+  .reading {
+    position: relative;
+  }
+
+  .reading.with-code {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .code-panel {
+    position: absolute;
+    inset: 0;
+    border-left: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .login {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+
+  /* Keeps the form within reach on a phone. */
+  .pitch figure {
+    display: none;
+  }
+
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .top {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.5rem 1rem;
+    background: var(--side);
+    font-weight: 700;
+  }
+
+  .top a {
+    text-decoration: none;
+  }
+
+  nav {
+    display: none;
+  }
+
+  nav.open {
+    position: fixed;
+    inset: 61px 0 0;
+    z-index: 1;
+    display: flex;
+  }
+
+  nav .brand {
+    display: none;
+  }
+
+  .column,
+  .ask {
+    padding-inline: 1rem;
+  }
 }
