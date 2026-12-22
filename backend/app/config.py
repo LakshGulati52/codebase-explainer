@@ -14,6 +14,8 @@ class Settings(BaseSettings):
 
     # SecretStr prints as '**********', so the password can't leak through a log line.
     database_url: SecretStr
+    # Optional. Only raises GitHub's hourly request limit; needs no permissions.
+    github_token: SecretStr | None = None
 
     @property
     def sqlalchemy_url(self) -> str:

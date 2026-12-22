@@ -2,7 +2,7 @@
 
 Paste a public GitHub repository link, ask questions about the code, and get answers that cite exact files and line numbers.
 
-**Status:** milestone 1 of 9 (foundation) is built. Indexing, search and answers come next.
+**Status:** milestones 1 and 2 of 9 are built. It can download a public repository and split its Python code into functions and classes. Search and answers come next.
 
 ## How it will work
 
@@ -17,6 +17,7 @@ flowchart LR
 | Folder | Contents |
 |---|---|
 | `backend/app` | API, settings and database tables |
+| `backend/app/ingest` | Safe download, archive reading and code chunking |
 | `backend/alembic` | Database migrations |
 | `backend/tests` | Tests that run against a real Postgres |
 | `frontend/src` | React app |
@@ -52,6 +53,8 @@ npm run dev
 
 Open http://localhost:5173.
 
+There is no page for indexing yet. To try it, open http://localhost:8000/docs, choose `POST /api/repositories`, and send `{"url": "https://github.com/pallets/flask"}`. Then use `GET /api/repositories/{repository_id}` to see the result.
+
 ## Tests
 
 The database tests **erase** the database they use, so they only read `TEST_DATABASE_URL`, never `.env`. Use a separate, empty database. Without that variable, those tests are skipped; GitHub Actions always runs them.
@@ -61,6 +64,20 @@ $env:TEST_DATABASE_URL = "postgresql://..."
 cd backend; .venv\Scripts\python -m pytest
 cd ../frontend; npm test
 ```
+
+## Repository limits
+
+Repositories are untrusted input. Their code is parsed, never run, and never written to disk.
+
+| Limit | Value |
+|---|---|
+| Compressed download | 25 MB |
+| Unpacked archive | 200 MB |
+| Source files | 500, and 10 MB in total |
+| One source file | 200 KB (larger files are skipped and counted) |
+| Chunks | 2,000 |
+
+They are all in `backend/app/ingest/limits.py`.
 
 ## Keeping secrets out of Git
 

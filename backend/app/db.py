@@ -16,6 +16,8 @@ def get_engine() -> Engine:
         # Neon closes idle connections when it sleeps. pre_ping tests a pooled
         # connection before using it and replaces it if it is dead.
         pool_pre_ping=True,
+        # Keep stored values, such as password hashes, out of error logs.
+        hide_parameters=True,
         pool_size=5,
         max_overflow=0,
         connect_args={"connect_timeout": 10},

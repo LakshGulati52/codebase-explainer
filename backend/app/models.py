@@ -85,7 +85,11 @@ class Repository(Base):
     error: Mapped[str | None]
     # Vectors from different models can't be compared, so record which one was used.
     embedding_model: Mapped[str | None]
+    # Source files left out because they were too large or not readable text.
+    skipped_files: Mapped[int] = mapped_column(server_default="0")
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    # Reset on each retry. Used to notice jobs that died with the server.
+    queued_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
 class File(Base):
