@@ -4,6 +4,7 @@ import hashlib
 import io
 import tarfile
 
+from app.db import get_engine
 from app.ingest.chunking import split_words
 from app.models import EMBEDDING_DIMENSIONS
 
@@ -57,3 +58,18 @@ class FakeEmbedder:
         for word in split_words(text).lower().split():
             values[int(hashlib.sha256(word.encode()).hexdigest(), 16) % len(values)] += 1
         return values
+
+
+class FakeModel:
+    def __init__(self, *pieces):
+        self.pieces = pieces
+        self.prompts = []
+        self.connections_in_use = None
+
+    def stream(self, instructions, prompt):
+        self.prompts.append(prompt)
+        self.connections_in_use = get_engine().pool.checkedout()
+        for piece in self.pieces:
+            if isinstance(piece, Exception):
+                raise piece
+            yield piece

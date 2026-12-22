@@ -1,11 +1,14 @@
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Path, Response
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Path, Query, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
+from app import usage
+from app.accounts import CurrentUser
 from app.db import Db
 from app.embeddings import EmbeddingError
 from app.ingest import service
@@ -40,11 +43,13 @@ def add_repository(
     request: RepositoryRequest,
     background: BackgroundTasks,
     response: Response,
+    user: CurrentUser,
     db: Db,
 ) -> RepositoryStatus:
     """Start indexing and reply at once. The page then polls the status below."""
     try:
         owner, name = parse_repo_url(request.url)
+        usage.spend(db, usage.REPOSITORIES, user.id)
         with service.open_github() as github:
             snapshot = github.resolve(owner, name)
         repo, must_start = service.queue_repository(db, snapshot)
@@ -58,16 +63,70 @@ def add_repository(
     return _describe(db, repo)
 
 
+class ReadyRepository(BaseModel):
+    id: int
+    owner: str
+    name: str
+    commit_sha: str
+
+
+@router.get("")
+def list_repositories(user: CurrentUser, db: Db) -> list[ReadyRepository]:
+    """Repositories that can be asked about at once, whoever added them. All are public."""
+    newest_commit = (
+        select(Repository)
+        .where(Repository.status == "ready")
+        .ext(distinct_on(Repository.owner, Repository.name))
+        .order_by(Repository.owner, Repository.name, Repository.id.desc())
+        .limit(50)
+    )
+    return [
+        ReadyRepository(id=r.id, owner=r.owner, name=r.name, commit_sha=r.commit_sha)
+        for r in db.scalars(newest_commit)
+    ]
+
+
 RepositoryId = Annotated[int, Path(ge=1, le=2**63 - 1)]
 
 
 @router.get("/{repository_id}")
-def get_repository(repository_id: RepositoryId, db: Db) -> RepositoryStatus:
+def get_repository(repository_id: RepositoryId, user: CurrentUser, db: Db) -> RepositoryStatus:
     service.fail_stale_jobs(db)
     repo = db.get(Repository, repository_id)
     if repo is None:
         raise HTTPException(404, "Repository not found")
     return _describe(db, repo)
+
+
+class FileContent(BaseModel):
+    path: str
+    language: str
+    content: str
+
+
+@router.get("/{repository_id}/file")
+def get_file(
+    repository_id: RepositoryId,
+    path: Annotated[str, Query(max_length=1000)],
+    user: CurrentUser,
+    db: Db,
+) -> FileContent:
+    """The file exactly as it was indexed, so cited line numbers always match."""
+    query = select(File).where(File.repository_id == repository_id, File.path == path)
+    # Postgres refuses text containing NUL, and no stored path has one.
+    file = None if "\0" in path else db.scalar(query)
+    if file is None:
+        raise HTTPException(404, "File not found")
+    return FileContent(path=file.path, language=file.language, content=file.content)
+
+
+def ready_repository(db: Session, repository_id: int) -> Repository:
+    repo = db.get(Repository, repository_id)
+    if repo is None:
+        raise HTTPException(404, "Repository not found")
+    if repo.status != "ready":
+        raise HTTPException(409, "This repository is not ready to search yet.")
+    return repo
 
 
 class SearchRequest(BaseModel):
@@ -94,13 +153,12 @@ class SearchResponse(BaseModel):
 
 @router.post("/{repository_id}/search")
 def search_repository(
-    repository_id: RepositoryId, request: SearchRequest, db: Db
+    repository_id: RepositoryId, request: SearchRequest, user: CurrentUser, db: Db
 ) -> SearchResponse:
-    repo = db.get(Repository, repository_id)
-    if repo is None:
-        raise HTTPException(404, "Repository not found")
-    if repo.status != "ready":
-        raise HTTPException(409, "This repository is not ready to search yet.")
+    repo = ready_repository(db, repository_id)
+    # A search embeds the question, so it uses the same allowance as asking one.
+    usage.spend(db, usage.QUESTIONS, user.id)
+    usage.spend(db, usage.ALL_QUESTIONS)
     # Postgres can't store NUL, so no chunk can contain it.
     query = request.query.replace("\0", " ")
     try:

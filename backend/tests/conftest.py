@@ -23,16 +23,38 @@ from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import text  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
-from app import embeddings  # noqa: E402
+from app import accounts, embeddings, llm  # noqa: E402
 from app.db import get_engine  # noqa: E402
 from app.ingest import service  # noqa: E402
 from app.main import app  # noqa: E402
-from tests.helpers import FakeEmbedder  # noqa: E402
+from tests.helpers import FakeEmbedder, FakeModel  # noqa: E402
 
 
 @pytest.fixture
-def client() -> TestClient:
-    return TestClient(app)
+def visitor() -> TestClient:
+    """A browser that isn't logged in. HTTPS, because the login cookie requires it."""
+    return TestClient(app, base_url="https://testserver")
+
+
+@pytest.fixture
+def sign_up(migrated, monkeypatch):
+    """Creates accounts, and returns a logged-in browser for each."""
+    monkeypatch.setattr(accounts, "N", 2)  # fast hashes; test_accounts checks the real ones
+
+    def create(email: str) -> TestClient:
+        browser = TestClient(app, base_url="https://testserver")
+        body = {"email": email, "password": "long enough"}
+        assert browser.post("/api/auth/signup", json=body).status_code == 201
+        return browser
+
+    yield create
+    with get_engine().begin() as connection:
+        connection.execute(text("TRUNCATE users, usage_counters CASCADE"))
+
+
+@pytest.fixture
+def client(sign_up) -> TestClient:
+    return sign_up("client@example.com")
 
 
 @pytest.fixture(scope="session")
@@ -77,3 +99,13 @@ def clean_repositories(migrated):
     yield
     with get_engine().begin() as connection:
         connection.execute(text("TRUNCATE repositories CASCADE"))
+
+
+@pytest.fixture
+def use_model(monkeypatch):
+    def use(*pieces) -> FakeModel:
+        model = FakeModel(*pieces)
+        monkeypatch.setattr(llm, "open_answer_model", lambda: model)
+        return model
+
+    return use

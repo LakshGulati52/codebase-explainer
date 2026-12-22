@@ -13,7 +13,7 @@ from app.db import get_engine
 from app.embeddings import Embedder, EmbeddingError, batches, document_text, open_embedder
 from app.ingest import limits
 from app.ingest.archive import SourceFile, read_archive
-from app.ingest.chunking import build_search_text, chunk_python
+from app.ingest.chunking import build_search_text, chunk_source
 from app.ingest.errors import IngestError, ServerBusy
 from app.ingest.github import GitHub, Snapshot
 from app.models import Chunk, File, Repository
@@ -214,7 +214,7 @@ def _build_rows(repository_id: int, source: SourceFile, model: str) -> tuple[Fil
                 model, document_text(source.path, chunk.symbol, chunk.content)
             ),
         )
-        for chunk in chunk_python(source.content)
+        for chunk in chunk_source(source.language, source.content)
     ]
     return file, chunks
 

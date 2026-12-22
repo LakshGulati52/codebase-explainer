@@ -82,10 +82,10 @@ def test_failure_is_reported_then_can_be_retried(client, fake_github):
 
 
 def test_unexpected_errors_do_not_leak_details(client, fake_github, monkeypatch):
-    def explode(_):
+    def explode(*_):
         raise RuntimeError("password=hunter2")
 
-    monkeypatch.setattr(service, "chunk_python", explode)
+    monkeypatch.setattr(service, "chunk_source", explode)
     repo_id = client.post("/api/repositories", json=LINK).json()["id"]
     status = client.get(f"/api/repositories/{repo_id}").json()
     assert status["status"] == "failed"
@@ -173,3 +173,27 @@ def test_no_database_connection_is_held_while_downloading(client, fake_github):
     """Neon closes connections left idle in a transaction, and we only have five."""
     client.post("/api/repositories", json=LINK)
     assert fake_github.connections_in_use == 0
+
+
+def test_list_and_file(client, fake_github):
+    assert client.get("/api/repositories").json() == []
+    repo_id = client.post("/api/repositories", json=LINK).json()["id"]
+    assert [r["id"] for r in client.get("/api/repositories").json()] == [repo_id]
+
+    url = f"/api/repositories/{repo_id}/file"
+    file = client.get(url, params={"path": "app.py"}).json()
+    assert file["content"].split("\n")[3] == "def getUser():"
+    for path in ("missing.py", "../app.py", "a\0"):
+        assert client.get(url, params={"path": path}).status_code == 404
+    other = client.get("/api/repositories/999999/file", params={"path": "app.py"})
+    assert other.status_code == 404
+
+
+def test_list_shows_only_the_newest_ready_commit(client, fake_github):
+    with Session(get_engine()) as db:
+        rows = [("b" * 40, "ready"), ("c" * 40, "ready"), ("d" * 40, "failed")]
+        for sha, status in rows:
+            db.add(Repository(owner="octo", name="demo", commit_sha=sha, status=status))
+            db.flush()
+        db.commit()
+    assert [r["commit_sha"] for r in client.get("/api/repositories").json()] == ["c" * 40]

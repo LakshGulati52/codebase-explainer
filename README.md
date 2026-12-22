@@ -2,9 +2,9 @@
 
 Paste a public GitHub repository link, ask questions about the code, and get answers that cite exact files and line numbers.
 
-**Status:** milestones 1 to 3 of 9 are built. It can download a public repository, split its Python code into functions and classes, and search them by keyword, by meaning, or both. Measuring search quality and writing answers come next.
+**Status:** milestones 1 to 3 and 5 to 8 of 9 are built. It can download a public repository, split its Python and C++ code into functions and classes, search them by keyword, by meaning, or both, and stream answers whose citations the server has checked. People can sign up, ask in the browser, click a citation to see the code, and come back to saved chats. Milestone 4, measuring search quality, is in progress.
 
-## How it will work
+## How it works
 
 ```mermaid
 flowchart LR
@@ -53,7 +53,9 @@ npm run dev
 
 Open http://localhost:5173.
 
-There is no page for indexing yet. To try it, open http://localhost:8000/docs, choose `POST /api/repositories`, and send `{"url": "https://github.com/pallets/flask"}`. Then use `GET /api/repositories/{repository_id}` to follow its progress, and `POST /api/repositories/{repository_id}/search` to search it. On the free Gemini tier, expect about a minute for every 100 chunks.
+Create an account, paste a link such as `https://github.com/pallets/itsdangerous`, and ask a question once it is ready. On the free Gemini tier, expect about a minute for every 100 pieces of code, and at most 1,000 pieces a day.
+
+The API can also be tried on its own at http://localhost:8000/docs.
 
 ## Tests
 
@@ -78,6 +80,18 @@ Repositories are untrusted input. Their code is parsed, never run, and never wri
 | Chunks | 2,000 |
 
 They are all in `backend/app/ingest/limits.py`.
+
+## Usage limits
+
+| Limit | Value |
+|---|---|
+| Questions and searches per user | 30 a day |
+| Questions and searches on the whole site | 500 a day |
+| Repository links per user | 10 a day |
+| Login attempts per email | 10 in 15 minutes |
+| New accounts on the whole site | 100 a day |
+
+They are all in `backend/app/usage.py`.
 
 ## Keeping secrets out of Git
 
