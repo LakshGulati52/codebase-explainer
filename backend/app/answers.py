@@ -21,7 +21,8 @@ something, say what is missing. Never guess.
 - You may use general programming knowledge to explain why the code shown does something. \
 Start that part with "In general," and don't cite it.
 - After each claim about the code, cite the lines that prove it, like [S2:14-18] for \
-source 2, lines 14 to 18, or [S2:14] for one line. Cite the fewest lines that prove it.
+source 2, lines 14 to 18, or [S2:14] for one line. Cite the fewest lines that prove it. \
+Always give line numbers: never write [S2] alone.
 - Earlier questions and answers are there only to show what a follow-up refers to. \
 They are not evidence.
 - Use only line numbers printed in that source.

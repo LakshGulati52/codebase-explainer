@@ -84,6 +84,39 @@ def test_same_lines_share_a_number():
 
 
 @pytest.mark.parametrize(
+    ("message", "lines"),
+    [
+        ("[S1]", [(10, 20)]),
+        ("[S2]", [(1, 5)]),
+        ("[S1-S2]", [(10, 20), (1, 5)]),
+        ("[S1–S2]", [(10, 20), (1, 5)]),  # noqa: RUF001
+        ("[S1, S2]", [(10, 20), (1, 5)]),
+        ("[S1; S2:3]", [(10, 20), (3, 3)]),
+        ("[S2:3, S1]", [(3, 3), (10, 20)]),
+        ("[S1][S2]", [(10, 20), (1, 5)]),
+    ],
+)
+def test_without_lines_the_whole_source_is_cited(message, lines):
+    for pieces in ([message], list(message)):
+        text, reader = read("x ", *pieces)
+        assert text == "x " + "".join(f"[[cite:{n + 1}]]" for n in range(len(lines)))
+        assert [(c.start_line, c.end_line) for c in reader.citations] == lines
+        assert reader.rejected == 0
+
+
+@pytest.mark.parametrize("bad", ["[S0]", "[S3]", "[S2-S1]", "[S1-S999]"])
+def test_whole_sources_must_exist(bad):
+    text, reader = read(f"Claim {bad}.")
+    assert (text, reader.citations, reader.rejected) == ("Claim .", [], 1)
+
+
+@pytest.mark.parametrize("code", ["table[S1]", "[S1x]", "[SMALL]", "[S1 + 1]", "[S]"])
+def test_code_that_looks_like_a_source_is_untouched(code):
+    for pieces in ([code], list(code)):
+        assert read(*pieces)[0] == code
+
+
+@pytest.mark.parametrize(
     "code",
     [
         "x[1:3]",
