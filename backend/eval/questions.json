@@ -1,0 +1,353 @@
+{
+  "repository": {
+    "owner": "pallets",
+    "name": "flask",
+    "commit_sha": "49943b5a94413a530761350f04e896f76e8d620e"
+  },
+  "questions": [
+    {
+      "kind": "name",
+      "question": "What does make_response accept as a return value?",
+      "expected": [
+        {
+          "path": "src/flask/app.py",
+          "symbol": "Flask.make_response"
+        }
+      ]
+    },
+    {
+      "kind": "name",
+      "question": "What do double underscores do in from_prefixed_env?",
+      "expected": [
+        {
+          "path": "src/flask/config.py",
+          "symbol": "Config.from_prefixed_env"
+        }
+      ]
+    },
+    {
+      "kind": "name",
+      "question": "How does jsonify build its response?",
+      "expected": [
+        {
+          "path": "src/flask/json/__init__.py",
+          "symbol": "jsonify"
+        },
+        {
+          "path": "src/flask/json/provider.py",
+          "symbol": "DefaultJSONProvider.response"
+        }
+      ]
+    },
+    {
+      "kind": "name",
+      "question": "How is session_transaction implemented in the test client?",
+      "expected": [
+        {
+          "path": "src/flask/testing.py",
+          "symbol": "FlaskClient.session_transaction"
+        }
+      ]
+    },
+    {
+      "kind": "name",
+      "question": "What is teardown_appcontext for?",
+      "expected": [
+        {
+          "path": "src/flask/sansio/app.py",
+          "symbol": "App.teardown_appcontext"
+        }
+      ]
+    },
+    {
+      "kind": "name",
+      "question": "What arguments does send_from_directory take?",
+      "expected": [
+        {
+          "path": "src/flask/helpers.py",
+          "symbol": "send_from_directory"
+        }
+      ]
+    },
+    {
+      "kind": "name",
+      "question": "How does find_best_app choose an application?",
+      "expected": [
+        {
+          "path": "src/flask/cli.py",
+          "symbol": "find_best_app"
+        }
+      ]
+    },
+    {
+      "kind": "name",
+      "question": "What does TaggedJSONSerializer.untag do?",
+      "expected": [
+        {
+          "path": "src/flask/json/tag.py",
+          "symbol": "TaggedJSONSerializer.untag"
+        }
+      ]
+    },
+    {
+      "kind": "name",
+      "question": "Why would I use stream_with_context?",
+      "expected": [
+        {
+          "path": "src/flask/helpers.py",
+          "symbol": "stream_with_context"
+        }
+      ]
+    },
+    {
+      "kind": "name",
+      "question": "How does copy_current_request_context work?",
+      "expected": [
+        {
+          "path": "src/flask/ctx.py",
+          "symbol": "copy_current_request_context"
+        }
+      ]
+    },
+    {
+      "kind": "described",
+      "question": "How is a view function's return value turned into a response object?",
+      "expected": [
+        {
+          "path": "src/flask/app.py",
+          "symbol": "Flask.make_response"
+        },
+        {
+          "path": "src/flask/app.py",
+          "symbol": "Flask.finalize_request"
+        }
+      ]
+    },
+    {
+      "kind": "described",
+      "question": "How does Flask decide which error handler to use for an exception?",
+      "expected": [
+        {
+          "path": "src/flask/sansio/app.py",
+          "symbol": "App._find_error_handler"
+        }
+      ]
+    },
+    {
+      "kind": "described",
+      "question": "What happens when a blueprint is registered on the app?",
+      "expected": [
+        {
+          "path": "src/flask/sansio/blueprints.py",
+          "symbol": "Blueprint.register"
+        },
+        {
+          "path": "src/flask/sansio/app.py",
+          "symbol": "App.register_blueprint"
+        }
+      ]
+    },
+    {
+      "kind": "described",
+      "question": "How is the session cookie signed?",
+      "expected": [
+        {
+          "path": "src/flask/sessions.py",
+          "symbol": "SecureCookieSessionInterface.get_signing_serializer"
+        }
+      ]
+    },
+    {
+      "kind": "described",
+      "question": "When is the session cookie sent to the browser?",
+      "expected": [
+        {
+          "path": "src/flask/sessions.py",
+          "symbol": "SessionInterface.should_set_cookie"
+        },
+        {
+          "path": "src/flask/sessions.py",
+          "symbol": "SecureCookieSessionInterface.save_session"
+        }
+      ]
+    },
+    {
+      "kind": "described",
+      "question": "How are flashed messages stored and read back?",
+      "expected": [
+        {
+          "path": "src/flask/helpers.py",
+          "symbol": "flash"
+        },
+        {
+          "path": "src/flask/helpers.py",
+          "symbol": "get_flashed_messages"
+        }
+      ]
+    },
+    {
+      "kind": "described",
+      "question": "How are environment variables loaded from a dotenv file?",
+      "expected": [
+        {
+          "path": "src/flask/cli.py",
+          "symbol": "load_dotenv"
+        }
+      ]
+    },
+    {
+      "kind": "described",
+      "question": "Where are before_request functions actually called?",
+      "expected": [
+        {
+          "path": "src/flask/app.py",
+          "symbol": "Flask.preprocess_request"
+        }
+      ]
+    },
+    {
+      "kind": "described",
+      "question": "How does Flask run an async view?",
+      "expected": [
+        {
+          "path": "src/flask/app.py",
+          "symbol": "Flask.ensure_sync"
+        },
+        {
+          "path": "src/flask/app.py",
+          "symbol": "Flask.async_to_sync"
+        }
+      ]
+    },
+    {
+      "kind": "described",
+      "question": "How is the root path of a module found?",
+      "expected": [
+        {
+          "path": "src/flask/helpers.py",
+          "symbol": "get_root_path"
+        }
+      ]
+    },
+    {
+      "kind": "paraphrased",
+      "question": "What stops me adding a page after the site has started handling visitors?",
+      "expected": [
+        {
+          "path": "src/flask/sansio/app.py",
+          "symbol": "App._check_setup_finished"
+        },
+        {
+          "path": "src/flask/sansio/scaffold.py",
+          "symbol": "setupmethod"
+        }
+      ]
+    },
+    {
+      "kind": "paraphrased",
+      "question": "Can JavaScript on the page read the login cookie?",
+      "expected": [
+        {
+          "path": "src/flask/sessions.py",
+          "symbol": "SessionInterface.get_cookie_httponly"
+        }
+      ]
+    },
+    {
+      "kind": "paraphrased",
+      "question": "How long does someone stay signed in after closing the browser?",
+      "expected": [
+        {
+          "path": "src/flask/sessions.py",
+          "symbol": "SessionInterface.get_expiration_time"
+        },
+        {
+          "path": "src/flask/sessions.py",
+          "symbol": "SessionMixin.permanent"
+        }
+      ]
+    },
+    {
+      "kind": "paraphrased",
+      "question": "What happens when my code crashes while serving a visitor?",
+      "expected": [
+        {
+          "path": "src/flask/app.py",
+          "symbol": "Flask.handle_exception"
+        },
+        {
+          "path": "src/flask/app.py",
+          "symbol": "Flask.log_exception"
+        }
+      ]
+    },
+    {
+      "kind": "paraphrased",
+      "question": "What is the first code to run when the web server passes on a visit?",
+      "expected": [
+        {
+          "path": "src/flask/app.py",
+          "symbol": "Flask.wsgi_app"
+        },
+        {
+          "path": "src/flask/app.py",
+          "symbol": "Flask.__call__"
+        }
+      ]
+    },
+    {
+      "kind": "paraphrased",
+      "question": "Can I reject uploads that are too big?",
+      "expected": [
+        {
+          "path": "src/flask/wrappers.py",
+          "symbol": "Request.max_content_length"
+        }
+      ]
+    },
+    {
+      "kind": "paraphrased",
+      "question": "How are dates and unique ids converted before being sent to the browser as data?",
+      "expected": [
+        {
+          "path": "src/flask/json/provider.py",
+          "symbol": "_default"
+        }
+      ]
+    },
+    {
+      "kind": "paraphrased",
+      "question": "Which code fills an HTML page with values?",
+      "expected": [
+        {
+          "path": "src/flask/templating.py",
+          "symbol": "render_template"
+        },
+        {
+          "path": "src/flask/templating.py",
+          "symbol": "_render"
+        }
+      ]
+    },
+    {
+      "kind": "paraphrased",
+      "question": "How can I let people download files without exposing the rest of the disk?",
+      "expected": [
+        {
+          "path": "src/flask/helpers.py",
+          "symbol": "send_from_directory"
+        }
+      ]
+    },
+    {
+      "kind": "paraphrased",
+      "question": "How can I list every address my site answers from the terminal?",
+      "expected": [
+        {
+          "path": "src/flask/cli.py",
+          "symbol": "routes_command"
+        }
+      ]
+    }
+  ]
+}

@@ -22,3 +22,6 @@ Thumbs.db
 
 # Local Claude settings
 .claude/
+
+# Saved question vectors
+backend/eval/.cache/
