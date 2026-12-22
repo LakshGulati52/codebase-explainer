@@ -27,34 +27,45 @@ LOGINS = Limit("login", 10, timedelta(minutes=15), "Too many login attempts for 
 
 # Anyone can make many accounts, so the shared Gemini allowance needs limits of its own.
 ALL_QUESTIONS = Limit("all-questions", 500, DAY, "The site has used today's questions.")
+# For people without an account: a university or office may share one address.
+ADDRESS_SIGNUPS = Limit("address-signup", 10, DAY, "Too many new accounts from your network.")
+ADDRESS_LOGINS = Limit(
+    "address-login", 50, timedelta(minutes=15), "Too many login attempts from your network."
+)
 ALL_SIGNUPS = Limit("all-signups", 100, DAY, "Too many new accounts today.")
 
 
 def spend(db: Session, limit: Limit, who: object = "") -> None:
-    """Count one use, or refuse with HTTP 429. Commits, so a later error can't undo it.
+    """Count one use, or refuse with HTTP 429."""
+    if seconds := take(db, limit, who):
+        raise HTTPException(
+            429, f"{limit.message} Try again in {_wait(seconds)}.", {"Retry-After": str(seconds)}
+        )
 
-    It is a single statement, so two requests at the same moment can't both take the
-    last place. The window starts at the first use.
+
+def take(db: Session, limit: Limit, who: object = "", amount: int = 1) -> int:
+    """Count some uses. Returns 0, or the seconds to wait if that is over the limit.
+
+    Commits, so a later error can't undo it. It is a single statement, so two requests
+    at the same moment can't both take the last place. The window starts at the first use.
     """
     over = UsageCounter.window_start <= func.now() - limit.window
     count, start = db.execute(
         insert(UsageCounter)
-        .values(key=_key(limit, who), window_start=func.now(), count=1)
+        .values(key=_key(limit, who), window_start=func.now(), count=amount)
         .on_conflict_do_update(
             index_elements=[UsageCounter.key],
             set_={
-                "count": case((over, 1), else_=UsageCounter.count + 1),
+                "count": case((over, amount), else_=UsageCounter.count + amount),
                 "window_start": case((over, func.now()), else_=UsageCounter.window_start),
             },
         )
         .returning(UsageCounter.count, UsageCounter.window_start)
     ).one()
     db.commit()
-    if count > limit.count:
-        seconds = max(1, int((start + limit.window - datetime.now(UTC)).total_seconds()))
-        raise HTTPException(
-            429, f"{limit.message} Try again in {_wait(seconds)}.", {"Retry-After": str(seconds)}
-        )
+    if count <= limit.count:
+        return 0
+    return max(1, int((start + limit.window - datetime.now(UTC)).total_seconds()))
 
 
 def reset(db: Session, limit: Limit, who: object) -> None:

@@ -197,3 +197,18 @@ def test_list_shows_only_the_newest_ready_commit(client, fake_github):
             db.flush()
         db.commit()
     assert [r["commit_sha"] for r in client.get("/api/repositories").json()] == ["c" * 40]
+
+
+def test_daily_allowance_pauses_and_then_continues(client, fake_github, fake_embedder, monkeypatch):
+    monkeypatch.setattr(service.get_settings(), "daily_chunks", 1)
+    repo_id = client.post("/api/repositories", json=LINK).json()["id"]
+    status = client.get(f"/api/repositories/{repo_id}").json()
+    assert (status["status"], status["embedded_chunks"]) == ("failed", 0)
+    assert "tomorrow" in status["error"]
+
+    with get_engine().begin() as connection:
+        connection.execute(text("UPDATE usage_counters SET window_start = now() - interval '25h'"))
+    monkeypatch.setattr(service.get_settings(), "daily_chunks", 2)
+    client.post("/api/repositories", json=LINK)
+    assert client.get(f"/api/repositories/{repo_id}").json()["status"] == "ready"
+    assert fake_github.downloads == 1

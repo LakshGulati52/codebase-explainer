@@ -8,6 +8,7 @@ from sqlalchemy import and_, delete, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, aliased
 
+from app import usage
 from app.config import get_settings
 from app.db import get_engine
 from app.embeddings import Embedder, EmbeddingError, batches, document_text, open_embedder
@@ -154,7 +155,14 @@ def _embed_chunks(repository_id: int, embedder: Embedder) -> None:
         ).all()
 
     texts = [document_text(path, symbol, content) for _, path, symbol, content in missing]
+    allowance = usage.Limit("all-chunks", get_settings().daily_chunks, usage.DAY, "")
     for batch in batches(texts):
+        with Session(get_engine()) as db:
+            if usage.take(db, allowance, amount=batch.stop - batch.start):
+                raise IngestError(
+                    "The site has indexed as much new code as it can today. Finished work is "
+                    "saved, so submitting the repository again tomorrow continues from here."
+                )
         vectors = embedder.embed_documents(texts[batch])
         with Session(get_engine()) as db, db.begin():
             db.execute(
