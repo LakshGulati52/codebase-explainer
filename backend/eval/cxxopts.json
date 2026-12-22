@@ -1,0 +1,133 @@
+{
+  "repository": {
+    "owner": "jarro2783",
+    "name": "cxxopts",
+    "commit_sha": "e1ba1d1adcfe66b1039e73b79fe46a6cea7d11fd"
+  },
+  "questions": [
+    {
+      "kind": "name",
+      "question": "What does throw_or_mimic do?",
+      "expected": [
+        {
+          "path": "include/cxxopts.hpp",
+          "symbol": "cxxopts::throw_or_mimic"
+        }
+      ]
+    },
+    {
+      "kind": "name",
+      "question": "How does checked_parse_arg get an option's value?",
+      "expected": [
+        {
+          "path": "include/cxxopts.hpp",
+          "symbol": "cxxopts::OptionParser::checked_parse_arg"
+        }
+      ]
+    },
+    {
+      "kind": "name",
+      "question": "What does consume_positional return?",
+      "expected": [
+        {
+          "path": "include/cxxopts.hpp",
+          "symbol": "cxxopts::OptionParser::consume_positional"
+        }
+      ]
+    },
+    {
+      "kind": "name",
+      "question": "Why is finalise_aliases needed?",
+      "expected": [
+        {
+          "path": "include/cxxopts.hpp",
+          "symbol": "cxxopts::OptionParser::finalise_aliases"
+        }
+      ]
+    },
+    {
+      "kind": "described",
+      "question": "What happens when an integer argument is too large for its type?",
+      "expected": [
+        {
+          "path": "include/cxxopts.hpp",
+          "symbol": "cxxopts::values::integer_parser"
+        },
+        {
+          "path": "include/cxxopts.hpp",
+          "symbol": "cxxopts::values::detail::check_signed_range"
+        },
+        {
+          "path": "include/cxxopts.hpp",
+          "symbol": "cxxopts::values::detail::SignedCheck::operator()"
+        }
+      ]
+    },
+    {
+      "kind": "described",
+      "question": "How is the full help text put together?",
+      "expected": [
+        {
+          "path": "include/cxxopts.hpp",
+          "symbol": "cxxopts::Options::help"
+        },
+        {
+          "path": "include/cxxopts.hpp",
+          "symbol": "cxxopts::Options::generate_group_help"
+        },
+        {
+          "path": "include/cxxopts.hpp",
+          "symbol": "cxxopts::Options::help_one_group"
+        }
+      ]
+    },
+    {
+      "kind": "described",
+      "question": "How are errors reported when exceptions are disabled?",
+      "expected": [
+        {
+          "path": "include/cxxopts.hpp",
+          "symbol": "cxxopts::throw_or_mimic"
+        }
+      ]
+    },
+    {
+      "kind": "paraphrased",
+      "question": "Which words switch a yes or no setting on?",
+      "expected": [
+        {
+          "path": "include/cxxopts.hpp",
+          "symbol": "cxxopts::values::parser_tool::IsTrueText"
+        }
+      ]
+    },
+    {
+      "kind": "paraphrased",
+      "question": "How is long text made to fit a narrow terminal?",
+      "expected": [
+        {
+          "path": "include/cxxopts.hpp",
+          "symbol": "cxxopts::wrap_text"
+        },
+        {
+          "path": "include/cxxopts.hpp",
+          "symbol": "cxxopts::format_description"
+        }
+      ]
+    },
+    {
+      "kind": "paraphrased",
+      "question": "What if someone types a flag the program doesn't know?",
+      "expected": [
+        {
+          "path": "include/cxxopts.hpp",
+          "symbol": "cxxopts::OptionParser::parse"
+        },
+        {
+          "path": "include/cxxopts.hpp",
+          "symbol": "cxxopts::exceptions::no_such_option"
+        }
+      ]
+    }
+  ]
+}

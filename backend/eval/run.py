@@ -1,10 +1,10 @@
 """Measures how often search finds the right code.
 
-    python -m eval.run --index    index the exact Flask commit the questions are about
-    python -m eval.run            score every search mode and write eval/results.md
+    python -m eval.run flask --index    index the exact commit the questions are about
+    python -m eval.run flask            score every search mode, write eval/flask-results.md
 
-The questions, right answers and commit are fixed in questions.json, so scores from
-before and after a change can be compared.
+'cxxopts' works the same way, for C++. The questions, right answers and commit are fixed
+in flask.json and cxxopts.json, so scores from before and after a change can be compared.
 """
 
 import argparse
@@ -27,6 +27,7 @@ from eval.metrics import TOP, Place, first_correct_rank, summarise
 
 FOLDER = Path(__file__).parent
 CACHE = FOLDER / ".cache"
+SETS = ("flask", "cxxopts")
 MODES = ("keyword", "vector", "hybrid")
 KINDS = {
     "name": "Uses a name from the code",
@@ -65,8 +66,8 @@ class CachedEmbedder:
         pass
 
 
-def load_questions() -> dict:
-    return json.loads((FOLDER / "questions.json").read_text(encoding="utf-8"))
+def load_questions(name: str) -> dict:
+    return json.loads((FOLDER / f"{name}.json").read_text(encoding="utf-8"))
 
 
 def places(items: list[dict]) -> list[Place]:
@@ -76,7 +77,7 @@ def places(items: list[dict]) -> list[Place]:
 def find_repository(db: Session, wanted: dict) -> Repository:
     repo = db.scalar(select(Repository).filter_by(**wanted))
     if repo is None or repo.status != "ready":
-        sys.exit("The test repository is not indexed. Run: python -m eval.run --index")
+        sys.exit("The test repository is not indexed. Run this again with --index")
     return repo
 
 
@@ -128,6 +129,8 @@ def report(data: dict, ranks: dict[str, list[int | None]], model: str) -> str:
     lines += [f"| Kind | Questions | {' | '.join(MODES)} |", "|---|---|---|---|---|"]
     for kind, label in KINDS.items():
         chosen = [index for index, q in enumerate(questions) if q["kind"] == kind]
+        if not chosen:
+            continue
         cells = [f"{summarise([ranks[m][i] for i in chosen]).hit_at_5:.0%}" for m in MODES]
         lines.append(f"| {label} | {len(chosen)} | {' | '.join(cells)} |")
 
@@ -153,10 +156,11 @@ def index(wanted: dict) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Measure search quality")
+    parser.add_argument("set", choices=SETS)
     parser.add_argument("--index", action="store_true", help="index the test repository first")
     arguments = parser.parse_args()
 
-    data = load_questions()
+    data = load_questions(arguments.set)
     if arguments.index:
         index(data["repository"])
         return
@@ -167,7 +171,7 @@ def main() -> None:
         repo = find_repository(db, data["repository"])
         check_answers_exist(db, repo, data["questions"])
         text = report(data, evaluate(db, repo, data["questions"]), cached.model)
-    (FOLDER / "results.md").write_text(text, encoding="utf-8", newline="\n")
+    (FOLDER / f"{arguments.set}-results.md").write_text(text, encoding="utf-8", newline="\n")
     print(text)
 
 

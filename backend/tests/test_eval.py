@@ -1,9 +1,7 @@
-from collections import Counter
-
 import pytest
 
 from eval.metrics import first_correct_rank, summarise
-from eval.run import KINDS, MODES, load_questions, report
+from eval.run import KINDS, MODES, SETS, load_questions, report
 
 
 def test_rank_is_the_first_right_answer():
@@ -26,15 +24,17 @@ def test_scores():
     assert score.mrr == pytest.approx((1 + 0.5 + 0.1) / 4)
 
 
-def test_questions_are_complete():
-    questions = load_questions()["questions"]
-    assert Counter(q["kind"] for q in questions) == dict.fromkeys(KINDS, 10)
-    assert len({q["question"] for q in questions}) == 30
+@pytest.mark.parametrize(("name", "count"), [("flask", 30), ("cxxopts", 10)])
+def test_questions_are_complete(name, count):
+    questions = load_questions(name)["questions"]
+    assert {q["kind"] for q in questions} == set(KINDS)
+    assert len({q["question"] for q in questions}) == len(questions) == count
     assert all(q["expected"] for q in questions)
 
 
-def test_report_has_every_question():
-    data = load_questions()
-    text = report(data, {mode: [1] * 30 for mode in MODES}, "some-model")
+@pytest.mark.parametrize("name", SETS)
+def test_report_has_every_question(name):
+    data = load_questions(name)
+    text = report(data, {mode: [1] * len(data["questions"]) for mode in MODES}, "some-model")
     assert "| hybrid | 100% | 100% | 1.00 |" in text
     assert all(q["question"] in text for q in data["questions"])
