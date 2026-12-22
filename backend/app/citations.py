@@ -3,6 +3,8 @@
 The model is told to write [S2:14-18], meaning source 2, lines 14 to 18. It can
 get that wrong, or be tricked by text inside the repository. So a citation is
 shown only if it points at lines the model was really given.
+
+Sometimes it leaves out the lines: [S2], or [S2-S4]. That cites the whole source.
 """
 
 import re
@@ -10,7 +12,13 @@ from collections.abc import Iterator, Sequence
 from dataclasses import asdict, dataclass
 
 # 'S' matters: without it, the Python slice x[1:3] would look like a citation.
-CITATION = re.compile(r"\[(S\d{1,3}:[^\[\]\n]*)\]")
+WHOLE = r"S\d{1,3}(?:\s*[-–]\s*S\d{1,3})?"  # noqa: RUF001
+CITATION = re.compile(
+    r"\[(?P<items>S\d{1,3}:[^\[\]\n]*)\]"
+    # After a letter or digit, as in 'table[S1]', this is code and not a citation.
+    rf"|(?<!\w)\[(?P<whole>{WHOLE}(?:\s*[,;][^\[\]\n]*)?)\]"
+)
+WHOLE_ITEM = re.compile(r"S(\d{1,3})(?:\s*[-–]\s*S(\d{1,3}))?")  # noqa: RUF001
 ITEM = re.compile(r"(?:S(\d{1,3}):)?\s*L?(\d{1,7})(?:\s*[-–]\s*L?(\d{1,7}))?")
 MARKER = "[[cite:"
 LONGEST_CITATION = 80
@@ -47,6 +55,7 @@ class CitationReader:
 
     def __init__(self, sources: Sequence[Source]):
         self._sources = sources
+        self._before = ""  # the last character already sent on, if it is a letter or digit
         self._waiting = ""  # text after a '[' that hasn't been closed yet
         self.citations: list[Citation] = []
         self.rejected = 0
@@ -82,7 +91,11 @@ class CitationReader:
     def _events(self, text: str) -> Iterator[dict]:
         known = len(self.citations)
         # Only this class may write markers. Break any that came from the model.
-        text = CITATION.sub(self._replace, text.replace(MARKER, "[cite:"))
+        if text:
+            sent = len(self._before)
+            text = self._before + text.replace(MARKER, "[cite:")
+            self._before = text[-1] if re.match(r"\w", text[-1]) else ""
+            text = CITATION.sub(self._replace, text)[sent:]
         for citation in self.citations[known:]:
             yield {"type": "citation", **asdict(citation)}
         if text:
@@ -91,7 +104,15 @@ class CitationReader:
     def _replace(self, match: re.Match) -> str:
         markers = []
         source_number = None
-        for item in re.split(r"[,;]", match[1]):
+        for item in re.split(r"[,;]", match["items"] or match["whole"]):
+            whole = WHOLE_ITEM.fullmatch(item.strip())
+            if whole:
+                first = int(whole[1])
+                source_number = int(whole[2] or first)
+                numbers = self._check_whole(first, source_number)
+                markers += [f"{MARKER}{number}]]" for number in numbers]
+                self.rejected += not numbers
+                continue
             parsed = ITEM.fullmatch(item.strip())
             if parsed:
                 # In '[S1:3-4, 9]' the second item means source 1 as well.
@@ -103,6 +124,14 @@ class CitationReader:
                     continue
             self.rejected += 1
         return "".join(markers)
+
+    def _check_whole(self, first: int, last: int) -> list[int]:
+        if not 1 <= first <= last <= len(self._sources):
+            return []
+        return [
+            self._check(number, source.start_line, source.end_line)
+            for number, source in enumerate(self._sources[first - 1 : last], start=first)
+        ]
 
     def _check(self, source_number: int | None, start: int, end: int) -> int | None:
         if not source_number or source_number > len(self._sources):

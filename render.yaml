@@ -1,0 +1,21 @@
+# Tells Render how to run the backend. Secrets are typed into Render, never kept here.
+services:
+  - type: web
+    name: codebase-explainer-api
+    runtime: python
+    plan: free
+    region: singapore # the same place as the database, because each request asks it several times
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT --no-server-header
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass # main goes live only after its GitHub tests pass
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: DATABASE_URL
+        sync: false # Render asks for it
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SITE_KEY
+        generateValue: true # copy it to Vercel, which sends it with every request

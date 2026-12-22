@@ -67,27 +67,51 @@ export class ApiError extends Error {
 /** Sent when the server says the login has ended, so the app can show the login page. */
 export const LOGGED_OUT = "logged-out";
 
+// Free hosting puts the server to sleep after 15 quiet minutes, even with this page open.
+const MAYBE_ASLEEP_MS = 10 * 60_000;
+const WAKE_LIMIT_MS = 90_000;
+const RETRY_MS = 3000;
+let lastReply = Date.now();
+
 async function send(method: string, path: string, body?: unknown, signal?: AbortSignal) {
-  let response: Response;
-  try {
-    response = await fetch(`/api${path}`, {
-      method,
-      signal,
-      headers: body === undefined ? {} : { "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-  } catch (error) {
-    if (signal?.aborted) throw error;
-    throw new ApiError("Can't reach the server. Check your connection and try again.", 0);
+  // Repeating a read is harmless. Repeating a question or a sign-up is not, so
+  // those are sent once, after a harmless read has woken the server.
+  const canRepeat = method === "GET";
+  if (!canRepeat && Date.now() - lastReply > MAYBE_ASLEEP_MS) {
+    await send("GET", "/health", undefined, signal);
   }
-  if (response.ok) return response;
-  const reply = await response.json().catch(() => null);
-  if (response.status === 401 && !path.startsWith("/auth/")) {
-    window.dispatchEvent(new Event(LOGGED_OUT));
+  const giveUpAt = Date.now() + WAKE_LIMIT_MS;
+  while (true) {
+    let response: Response;
+    try {
+      response = await fetch(`/api${path}`, {
+        method,
+        signal,
+        headers: body === undefined ? {} : { "Content-Type": "application/json" },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      throw new ApiError("Can't reach the server. Check your connection and try again.", 0);
+    }
+    const reply = response.ok ? null : await response.json().catch(() => null);
+    // Our own errors are JSON. The hosting company's "not running" page is not.
+    if ([502, 503, 504].includes(response.status) && reply === null) {
+      if (canRepeat && Date.now() < giveUpAt) {
+        await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+        continue;
+      }
+      throw new ApiError("The server is waking up. Try again in a minute.", response.status);
+    }
+    lastReply = Date.now();
+    if (response.ok) return response;
+    if (response.status === 401 && !path.startsWith("/auth/")) {
+      window.dispatchEvent(new Event(LOGGED_OUT));
+    }
+    // For a rejected form, 'detail' is a list for programmers, not a sentence.
+    const detail = typeof reply?.detail === "string" ? reply.detail : null;
+    throw new ApiError(detail ?? "Something went wrong. Please try again.", response.status);
   }
-  // For a rejected form, 'detail' is a list for programmers, not a sentence.
-  const detail = typeof reply?.detail === "string" ? reply.detail : null;
-  throw new ApiError(detail ?? "Something went wrong. Please try again.", response.status);
 }
 
 async function get<T>(path: string, signal?: AbortSignal): Promise<T> {

@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, HTTPException, Response
+from fastapi import APIRouter, Cookie, HTTPException, Request, Response
 from pydantic import AfterValidator, BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from app import accounts, usage
 from app.accounts import CurrentUser
 from app.db import Db
+from app.gate import visitor_address
 from app.models import User
 
 router = APIRouter(prefix="/api/auth", tags=["accounts"])
@@ -36,7 +37,8 @@ class Account(BaseModel):
 
 
 @router.post("/signup", status_code=201)
-def sign_up(body: SignUp, response: Response, db: Db) -> Account:
+def sign_up(body: SignUp, request: Request, response: Response, db: Db) -> Account:
+    usage.spend(db, usage.ADDRESS_SIGNUPS, visitor_address(request))
     usage.spend(db, usage.ALL_SIGNUPS)
     user = User(email=body.email, password_hash=accounts.hash_password(body.password))
     db.add(user)
@@ -48,7 +50,8 @@ def sign_up(body: SignUp, response: Response, db: Db) -> Account:
 
 
 @router.post("/login")
-def log_in(body: LogIn, response: Response, db: Db) -> Account:
+def log_in(body: LogIn, request: Request, response: Response, db: Db) -> Account:
+    usage.spend(db, usage.ADDRESS_LOGINS, visitor_address(request))
     user = db.scalar(select(User).where(User.email == body.email))
     stored = user.password_hash if user else None
     # Counted before checking, so many guesses sent at once can't slip past the limit.

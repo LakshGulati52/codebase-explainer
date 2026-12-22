@@ -2,16 +2,40 @@
 
 Paste a public GitHub repository link, ask questions about the code, and get answers that cite exact files and line numbers.
 
-**Status:** milestones 1 to 3 and 5 to 8 of 9 are built. It can download a public repository, split its Python and C++ code into functions and classes, search them by keyword, by meaning, or both, and stream answers whose citations the server has checked. People can sign up, ask in the browser, click a citation to see the code, and come back to saved chats. Milestone 4, measuring search quality, is in progress.
+**Try it: [codebase-explainer-topaz.vercel.app](https://codebase-explainer-topaz.vercel.app)**. After a quiet spell the free server needs about a minute to wake up.
+
+- **Python and C++**, split into real functions and classes instead of fixed-size pieces.
+- **Hybrid search**: by keyword and by meaning, combined.
+- **Citations checked by the server**: a citation to lines the model wasn't shown is removed.
+- **Accounts and saved chats**, with usage limits that keep the site inside free hosting.
+
+**Status:** online. Measuring search quality (milestone 4) is in progress.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    U[Browser: React] -->|/api| A[FastAPI]
-    A --> D[(Postgres + pgvector)]
-    A -->|download only, never run| G[GitHub]
-    A -->|embeddings and answers| M[Gemini]
+    B[Browser] --> V[Vercel<br/>React app]
+    V -->|/api, with a secret key| F[Render<br/>FastAPI]
+    F --> D[(Neon<br/>Postgres + pgvector)]
+    F -->|embeddings and answers| M[Gemini]
+    F -->|download only, never run| G[GitHub]
+```
+
+**Adding a repository:** download the archive → read it in memory → split each file into functions and classes → embed each piece → store it.
+
+**Asking a question:**
+
+```mermaid
+flowchart LR
+    Q[Question] --> K[Keyword search]
+    Q --> E[Meaning search]
+    K --> R[Combine the rankings]
+    E --> R
+    R --> P[Best 8 pieces, with line numbers]
+    P --> L[Gemini writes an answer]
+    L --> C[Server checks every citation]
+    C --> S[Streamed to the browser and saved]
 ```
 
 | Folder | Contents |
@@ -22,6 +46,7 @@ flowchart LR
 | `backend/tests` | Tests that run against a real Postgres |
 | `frontend/src` | React app |
 | `docs` | Design notes for each milestone |
+| `render.yaml`, `frontend/vercel.json` | Hosting setup ([how to deploy](docs/milestone-9-deployment.md)) |
 
 ## Run it on Windows
 
@@ -90,8 +115,11 @@ They are all in `backend/app/ingest/limits.py`.
 | Repository links per user | 10 a day |
 | Login attempts per email | 10 in 15 minutes |
 | New accounts on the whole site | 100 a day |
+| New accounts per network address | 10 a day |
+| Login attempts per network address | 50 in 15 minutes |
+| New pieces of code embedded on the whole site | 700 a day (setting `DAILY_CHUNKS`) |
 
-They are all in `backend/app/usage.py`.
+They are in `backend/app/usage.py`, except the last, which is in `backend/app/config.py`.
 
 ## Keeping secrets out of Git
 

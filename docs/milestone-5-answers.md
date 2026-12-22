@@ -42,6 +42,8 @@ A citation is kept only if the source number exists and the lines are inside the
 
 **Why hold text back after a `[`?** Gemini really does send `[1:1` and then `1-12]`. Showing the first half would flash broken text, so an open bracket waits until it closes. Everything else passes straight through.
 
+**What if the model leaves out the lines?** `[S2]` cites the whole piece of code, and `[S2-S4]` cites all three. This was found on the live site, where such labels showed up as plain text.
+
 **Why `S2:` and not `2:`?** `x[1:3]` is ordinary Python. The `S` stops code in an answer from looking like a citation.
 
 **Why no agent or tools?** One search and one model call is easy to explain, test and pay for. It also means the model can't *do* anything, which matters below.
