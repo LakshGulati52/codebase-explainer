@@ -49,6 +49,8 @@ A small local program applied the real `vercel.json` in front of the backend, wi
 
 **Memory:** Render's free server has 512 MB. On Windows, the backend peaked at 116 MB while indexing LevelDB (1,674 chunks) and at 175 MB during 20 logins at once.
 
+**After going online:** the page, the security headers and the database connection work. Calling the backend directly gives 403. A login attempt with a faked `X-Forwarded-For` was counted under the real address, so the limits per network work.
+
 ## Decisions
 
 **Why does the browser only talk to Vercel?** One address means the login cookie simply works, and no cross-site access has to be opened up.

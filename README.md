@@ -2,12 +2,14 @@
 
 Paste a public GitHub repository link, ask questions about the code, and get answers that cite exact files and line numbers.
 
+**Try it: [codebase-explainer-topaz.vercel.app](https://codebase-explainer-topaz.vercel.app)**. After a quiet spell the free server needs about a minute to wake up.
+
 - **Python and C++**, split into real functions and classes instead of fixed-size pieces.
 - **Hybrid search**: by keyword and by meaning, combined.
 - **Citations checked by the server**: a citation to lines the model wasn't shown is removed.
 - **Accounts and saved chats**, with usage limits that keep the site inside free hosting.
 
-**Status:** the code is ready to go online, and the live link will be added here. Measuring search quality (milestone 4) is in progress.
+**Status:** online. Measuring search quality (milestone 4) is in progress.
 
 ## How it works
 
