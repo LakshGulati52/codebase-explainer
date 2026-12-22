@@ -61,7 +61,7 @@ A small local program applied the real `vercel.json` in front of the backend, wi
 
 ## Known limits
 
-- After 15 minutes without visitors, Render puts the backend to sleep. The next visitor waits about a minute and sees a message.
+- After 15 minutes without visitors, Render puts the backend to sleep. The next visitor waits about a minute and sees a message. If the page was already open, reads such as opening cited code are retried until the server is awake. Questions and sign-ups are never sent twice: after 10 quiet minutes the page wakes the server with a harmless request first.
 - If it goes to sleep while indexing, the job stops. Submitting the link again continues it.
 - Development and the live site share one database for now. Before real users arrive, development should get its own Neon branch.
 - Email addresses aren't confirmed, and there is no password reset.
