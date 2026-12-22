@@ -6,6 +6,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app import usage
+from app.accounts import CurrentUser
 from app.db import Db
 from app.embeddings import EmbeddingError
 from app.ingest import service
@@ -40,11 +42,13 @@ def add_repository(
     request: RepositoryRequest,
     background: BackgroundTasks,
     response: Response,
+    user: CurrentUser,
     db: Db,
 ) -> RepositoryStatus:
     """Start indexing and reply at once. The page then polls the status below."""
     try:
         owner, name = parse_repo_url(request.url)
+        usage.spend(db, usage.REPOSITORIES, user.id)
         with service.open_github() as github:
             snapshot = github.resolve(owner, name)
         repo, must_start = service.queue_repository(db, snapshot)
@@ -62,7 +66,7 @@ RepositoryId = Annotated[int, Path(ge=1, le=2**63 - 1)]
 
 
 @router.get("/{repository_id}")
-def get_repository(repository_id: RepositoryId, db: Db) -> RepositoryStatus:
+def get_repository(repository_id: RepositoryId, user: CurrentUser, db: Db) -> RepositoryStatus:
     service.fail_stale_jobs(db)
     repo = db.get(Repository, repository_id)
     if repo is None:
@@ -103,9 +107,12 @@ class SearchResponse(BaseModel):
 
 @router.post("/{repository_id}/search")
 def search_repository(
-    repository_id: RepositoryId, request: SearchRequest, db: Db
+    repository_id: RepositoryId, request: SearchRequest, user: CurrentUser, db: Db
 ) -> SearchResponse:
     repo = ready_repository(db, repository_id)
+    # A search embeds the question, so it uses the same allowance as asking one.
+    usage.spend(db, usage.QUESTIONS, user.id)
+    usage.spend(db, usage.ALL_QUESTIONS)
     # Postgres can't store NUL, so no chunk can contain it.
     query = request.query.replace("\0", " ")
     try:

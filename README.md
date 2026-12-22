@@ -2,7 +2,7 @@
 
 Paste a public GitHub repository link, ask questions about the code, and get answers that cite exact files and line numbers.
 
-**Status:** milestones 1 to 3 and 5 of 9 are built. It can download a public repository, split its Python code into functions and classes, search them by keyword, by meaning, or both, and stream answers whose citations the server has checked. Milestone 4, measuring search quality, is in progress.
+**Status:** milestones 1 to 3, 5 and 6 of 9 are built. It can download a public repository, split its Python code into functions and classes, search them by keyword, by meaning, or both, and stream answers whose citations the server has checked. People can sign up, and their chats are saved. Milestone 4, measuring search quality, is in progress.
 
 ## How it will work
 
@@ -53,7 +53,7 @@ npm run dev
 
 Open http://localhost:5173.
 
-There is no page for indexing yet. To try it, open http://localhost:8000/docs, choose `POST /api/repositories`, and send `{"url": "https://github.com/pallets/flask"}`. Then use `GET /api/repositories/{repository_id}` to follow its progress, `POST /api/repositories/{repository_id}/search` to search it, and `POST /api/repositories/{repository_id}/ask` to ask a question. On the free Gemini tier, expect about a minute for every 100 chunks.
+There is no page for this yet. To try it, open http://localhost:8000/docs in Chrome, Edge or Firefox and create an account with `POST /api/auth/signup`, which also logs you in. Then choose `POST /api/repositories`, and send `{"url": "https://github.com/pallets/flask"}`. Then use `GET /api/repositories/{repository_id}` to follow its progress, `POST /api/repositories/{repository_id}/search` to search it, and `POST /api/repositories/{repository_id}/ask` to ask a question. On the free Gemini tier, expect about a minute for every 100 chunks.
 
 ## Tests
 
@@ -78,6 +78,18 @@ Repositories are untrusted input. Their code is parsed, never run, and never wri
 | Chunks | 2,000 |
 
 They are all in `backend/app/ingest/limits.py`.
+
+## Usage limits
+
+| Limit | Value |
+|---|---|
+| Questions and searches per user | 30 a day |
+| Questions and searches on the whole site | 500 a day |
+| Repository links per user | 10 a day |
+| Login attempts per email | 10 in 15 minutes |
+| New accounts on the whole site | 100 a day |
+
+They are all in `backend/app/usage.py`.
 
 ## Keeping secrets out of Git
 

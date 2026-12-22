@@ -80,7 +80,7 @@ Five questions are a check that it works, not a measurement of answer quality.
 ## Interview questions to practise
 
 1. **What is RAG?** Retrieval-augmented generation: search for relevant text, then have a model answer from it. The model doesn't need to have seen the repository, and the answer can point to its evidence.
-2. **How do you reduce hallucination?** The model may use only the sources, is told to say when they aren't enough, and must cite lines. Citations to lines it never saw are removed. Wrong claims are still possible.
+2. **How do you reduce hallucination?** Facts about the repository may come only from the sources. The model is told to say when they aren't enough, and to cite lines. General programming knowledge is allowed for explaining why, if it is labelled "In general". Citations to lines it never saw are removed. Wrong claims are still possible.
 3. **Can a valid citation be wrong?** Yes. We check that the lines were shown, not that they prove the claim. The reader can open them.
 4. **Why server-sent events and not WebSockets?** Data flows one way, from server to browser. SSE is plain HTTP, so it is simpler.
 5. **What if the model fails halfway?** The HTTP status was already sent, so the stream ends with an `error` event instead of `done`.

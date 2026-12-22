@@ -160,3 +160,13 @@ class Message(Base):
     content: Mapped[str]
     citations: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, server_default="[]")
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class UsageCounter(Base):
+    """How often something happened since window_start, such as 'question:42'."""
+
+    __tablename__ = "usage_counters"
+
+    key: Mapped[str] = mapped_column(primary_key=True)
+    window_start: Mapped[datetime]
+    count: Mapped[int]

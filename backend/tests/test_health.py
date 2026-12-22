@@ -5,19 +5,19 @@ from app.db import get_db
 from app.main import app
 
 
-def test_live_needs_no_database(client):
-    response = client.get("/api/health")
+def test_live_needs_no_database(visitor):
+    response = visitor.get("/api/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
 
 
-def test_ready_with_database(client, migrated):
-    response = client.get("/api/health/ready")
+def test_ready_with_database(visitor, migrated):
+    response = visitor.get("/api/health/ready")
     assert response.status_code == 200
     assert response.json()["database"] == "ok"
 
 
-def test_ready_hides_details_when_database_is_down(client):
+def test_ready_hides_details_when_database_is_down(visitor):
     # Port 1 refuses connections.
     dead = create_engine("postgresql+psycopg://someuser:hunter2@127.0.0.1:1/x")
 
@@ -27,7 +27,7 @@ def test_ready_hides_details_when_database_is_down(client):
 
     app.dependency_overrides[get_db] = dead_db
     try:
-        response = client.get("/api/health/ready")
+        response = visitor.get("/api/health/ready")
     finally:
         app.dependency_overrides.clear()
 
