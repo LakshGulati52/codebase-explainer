@@ -82,10 +82,10 @@ def test_failure_is_reported_then_can_be_retried(client, fake_github):
 
 
 def test_unexpected_errors_do_not_leak_details(client, fake_github, monkeypatch):
-    def explode(_):
+    def explode(*_):
         raise RuntimeError("password=hunter2")
 
-    monkeypatch.setattr(service, "chunk_python", explode)
+    monkeypatch.setattr(service, "chunk_source", explode)
     repo_id = client.post("/api/repositories", json=LINK).json()["id"]
     status = client.get(f"/api/repositories/{repo_id}").json()
     assert status["status"] == "failed"

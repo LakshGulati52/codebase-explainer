@@ -14,7 +14,16 @@ from pathlib import PurePosixPath
 from app.ingest import limits
 from app.ingest.errors import IngestError
 
-LANGUAGES = {".py": "python"}
+LANGUAGES = {
+    ".py": "python",
+    ".cc": "cpp",
+    ".cpp": "cpp",
+    ".cxx": "cpp",
+    ".h": "cpp",
+    ".hh": "cpp",
+    ".hpp": "cpp",
+    ".hxx": "cpp",
+}
 
 # Usually other people's code. Indexing it would drown out the project's own.
 SKIPPED_FOLDERS = frozenset(
@@ -102,7 +111,7 @@ def read_archive(data: bytes) -> ArchiveContents:
         raise IngestError("The repository archive could not be read.") from exc
 
     if not files:
-        raise IngestError("No Python files were found in this repository.")
+        raise IngestError("No Python or C++ files were found in this repository.")
     return ArchiveContents(files, skipped)
 
 

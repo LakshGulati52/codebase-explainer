@@ -108,11 +108,11 @@ test("adding a repository shows progress, then lets you ask", async () => {
 });
 
 test("a refused link is explained", async () => {
-  start({ ...LOGGED_IN, "POST /repositories": () => json({ detail: "No Python code." }, 422) });
+  start({ ...LOGGED_IN, "POST /repositories": () => json({ detail: "No code found." }, 422) });
   await screen.findByLabelText("GitHub link");
   type("GitHub link", "https://github.com/octo/demo");
   click("Open");
-  expect((await screen.findByRole("alert")).textContent).toBe("No Python code.");
+  expect((await screen.findByRole("alert")).textContent).toBe("No code found.");
 });
 
 test("failed indexing can be tried again", async () => {

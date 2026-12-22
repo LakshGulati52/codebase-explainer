@@ -49,7 +49,7 @@ export function Home() {
           </button>
         </div>
         {error && <p role="alert">{error}</p>}
-        <p className="quiet">Public repositories with Python code, up to 500 source files.</p>
+        <p className="quiet">Public repositories with Python or C++ code, up to 500 source files.</p>
       </form>
       {ready.length > 0 && (
         <section>

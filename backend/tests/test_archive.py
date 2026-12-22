@@ -98,5 +98,5 @@ def test_broken_archives_give_a_clear_error(data):
 
 
 def test_repository_without_python():
-    with pytest.raises(IngestError, match="No Python files"):
+    with pytest.raises(IngestError, match=r"No Python or C\+\+ files"):
         read_archive(make_archive({"main.go": "package main"}))

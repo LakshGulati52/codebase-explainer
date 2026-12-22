@@ -5,7 +5,7 @@ import fastapi
 import pytest
 
 from app.ingest import limits
-from app.ingest.chunking import build_search_text, chunk_python
+from app.ingest.chunking import build_search_text, chunk_source
 
 SAMPLE = '''\
 """Bank."""
@@ -42,6 +42,10 @@ class Account:
 
 print(LIMIT)
 '''
+
+
+def chunk_python(source: str):
+    return chunk_source("python", source)
 
 
 def summary(source: str) -> list[tuple]:

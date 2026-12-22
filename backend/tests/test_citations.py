@@ -83,7 +83,19 @@ def test_same_lines_share_a_number():
     assert len(reader.citations) == 1
 
 
-@pytest.mark.parametrize("code", ["x[1:3]", "d['k']", "[1, 2]", "a[\n0]", "- [ ] task", "[" * 200])
+@pytest.mark.parametrize(
+    "code",
+    [
+        "x[1:3]",
+        "[[nodiscard]] int f();",
+        "[&](int i) { a[i]; }",
+        "d['k']",
+        "[1, 2]",
+        "a[\n0]",
+        "- [ ] task",
+        "[" * 200,
+    ],
+)
 def test_ordinary_brackets_are_untouched(code):
     assert read(*code)[0] == code
 

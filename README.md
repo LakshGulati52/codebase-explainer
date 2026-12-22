@@ -2,7 +2,7 @@
 
 Paste a public GitHub repository link, ask questions about the code, and get answers that cite exact files and line numbers.
 
-**Status:** milestones 1 to 3 and 5 to 7 of 9 are built. It can download a public repository, split its Python code into functions and classes, search them by keyword, by meaning, or both, and stream answers whose citations the server has checked. People can sign up, ask in the browser, click a citation to see the code, and come back to saved chats. Milestone 4, measuring search quality, is in progress.
+**Status:** milestones 1 to 3 and 5 to 8 of 9 are built. It can download a public repository, split its Python and C++ code into functions and classes, search them by keyword, by meaning, or both, and stream answers whose citations the server has checked. People can sign up, ask in the browser, click a citation to see the code, and come back to saved chats. Milestone 4, measuring search quality, is in progress.
 
 ## How it works
 

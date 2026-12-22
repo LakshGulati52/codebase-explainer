@@ -28,7 +28,7 @@ export function Login({ onLogIn }: { onLogIn: (account: Account) => void }) {
     <main className="login">
       <section className="pitch">
         <h1>Codebase Explainer</h1>
-        <p>Ask about any public Python repository on GitHub. Every answer shows the lines it came from.</p>
+        <p>Ask about any public Python or C++ repository on GitHub. Every answer shows the lines it came from.</p>
         <Example />
       </section>
       <form onSubmit={submit}>
