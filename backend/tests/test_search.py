@@ -47,6 +47,14 @@ def add_repository(db, embedder, name="demo", files=FILES) -> Repository:
     return repo
 
 
+def saved_repository(embedder) -> int:
+    """Committed, for tests that go through the API."""
+    with Session(get_engine()) as db:
+        repo_id = add_repository(db, embedder).id
+        db.commit()
+        return repo_id
+
+
 @pytest.fixture
 def repo(db, fake_embedder):
     return add_repository(db, fake_embedder)
@@ -129,11 +137,7 @@ def test_merge_prefers_results_both_searches_like():
 
 def test_search_endpoint(client, clean_repositories, fake_embedder):
 
-    with Session(get_engine()) as db:
-        repo = add_repository(db, fake_embedder)
-        repo_id = repo.id
-        db.commit()
-
+    repo_id = saved_repository(fake_embedder)
     url = f"/api/repositories/{repo_id}/search"
     body = client.post(url, json={"query": "scrypt\0", "limit": 1}).json()
     assert body["mode"] == "hybrid"

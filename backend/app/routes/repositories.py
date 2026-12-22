@@ -70,6 +70,15 @@ def get_repository(repository_id: RepositoryId, db: Db) -> RepositoryStatus:
     return _describe(db, repo)
 
 
+def ready_repository(db: Session, repository_id: int) -> Repository:
+    repo = db.get(Repository, repository_id)
+    if repo is None:
+        raise HTTPException(404, "Repository not found")
+    if repo.status != "ready":
+        raise HTTPException(409, "This repository is not ready to search yet.")
+    return repo
+
+
 class SearchRequest(BaseModel):
     query: str = Field(min_length=1, max_length=500)
     mode: Mode = "hybrid"
@@ -96,11 +105,7 @@ class SearchResponse(BaseModel):
 def search_repository(
     repository_id: RepositoryId, request: SearchRequest, db: Db
 ) -> SearchResponse:
-    repo = db.get(Repository, repository_id)
-    if repo is None:
-        raise HTTPException(404, "Repository not found")
-    if repo.status != "ready":
-        raise HTTPException(409, "This repository is not ready to search yet.")
+    repo = ready_repository(db, repository_id)
     # Postgres can't store NUL, so no chunk can contain it.
     query = request.query.replace("\0", " ")
     try:

@@ -16,9 +16,10 @@ class Settings(BaseSettings):
     database_url: SecretStr
     # Optional. Only raises GitHub's hourly request limit; needs no permissions.
     github_token: SecretStr | None = None
-    # Optional so that migrations and tests run without it. Indexing needs it.
+    # Optional so that migrations and tests run without it. Indexing and answers need it.
     gemini_api_key: SecretStr | None = None
     embedding_model: str = "gemini-embedding-2"
+    answer_model: str = "gemini-3.5-flash-lite"
 
     @property
     def sqlalchemy_url(self) -> str:

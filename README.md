@@ -2,7 +2,7 @@
 
 Paste a public GitHub repository link, ask questions about the code, and get answers that cite exact files and line numbers.
 
-**Status:** milestones 1 to 3 of 9 are built. It can download a public repository, split its Python code into functions and classes, and search them by keyword, by meaning, or both. Measuring search quality and writing answers come next.
+**Status:** milestones 1 to 3 and 5 of 9 are built. It can download a public repository, split its Python code into functions and classes, search them by keyword, by meaning, or both, and stream answers whose citations the server has checked. Milestone 4, measuring search quality, is in progress.
 
 ## How it will work
 
@@ -53,7 +53,7 @@ npm run dev
 
 Open http://localhost:5173.
 
-There is no page for indexing yet. To try it, open http://localhost:8000/docs, choose `POST /api/repositories`, and send `{"url": "https://github.com/pallets/flask"}`. Then use `GET /api/repositories/{repository_id}` to follow its progress, and `POST /api/repositories/{repository_id}/search` to search it. On the free Gemini tier, expect about a minute for every 100 chunks.
+There is no page for indexing yet. To try it, open http://localhost:8000/docs, choose `POST /api/repositories`, and send `{"url": "https://github.com/pallets/flask"}`. Then use `GET /api/repositories/{repository_id}` to follow its progress, `POST /api/repositories/{repository_id}/search` to search it, and `POST /api/repositories/{repository_id}/ask` to ask a question. On the free Gemini tier, expect about a minute for every 100 chunks.
 
 ## Tests
 
