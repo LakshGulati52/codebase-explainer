@@ -178,8 +178,12 @@ def build_search_text(path: str, symbol: str | None, content: str) -> str:
 
     'getUserById' -> 'getUserById get User By Id', so a search for 'user' finds it.
     """
+    return split_words(f"{path} {symbol or ''} {content}")
+
+
+def split_words(text: str) -> str:
     words = []
-    for word in WORD.findall(f"{path} {symbol or ''} {content}"):
+    for word in WORD.findall(text):
         words.append(word)
         parts = WORD_PART.findall(word)
         if len(parts) > 1:

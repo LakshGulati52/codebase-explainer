@@ -88,8 +88,8 @@ class Repository(Base):
     # Source files left out because they were too large or not readable text.
     skipped_files: Mapped[int] = mapped_column(server_default="0")
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
-    # Reset on each retry. Used to notice jobs that died with the server.
-    queued_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    # Refreshed while a job runs. Used to notice jobs that died with the server.
+    last_active_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
 class File(Base):
@@ -133,6 +133,9 @@ class Chunk(Base):
         TSVECTOR, Computed("to_tsvector('simple'::regconfig, search_text)", persisted=True)
     )
     embedding: Mapped[Any | None] = mapped_column(Vector(EMBEDDING_DIMENSIONS))
+    # Hash of the model and the exact text embedded. Equal keys mean equal vectors, so a
+    # new commit can reuse the vectors of code that didn't change.
+    embedding_key: Mapped[str | None] = mapped_column(index=True)
 
 
 class Chat(Base):

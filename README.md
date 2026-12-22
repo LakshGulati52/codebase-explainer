@@ -2,7 +2,7 @@
 
 Paste a public GitHub repository link, ask questions about the code, and get answers that cite exact files and line numbers.
 
-**Status:** milestones 1 and 2 of 9 are built. It can download a public repository and split its Python code into functions and classes. Search and answers come next.
+**Status:** milestones 1 to 3 of 9 are built. It can download a public repository, split its Python code into functions and classes, and search them by keyword, by meaning, or both. Measuring search quality and writing answers come next.
 
 ## How it will work
 
@@ -25,7 +25,7 @@ flowchart LR
 
 ## Run it on Windows
 
-You need Python 3.13, Node 22 and a Postgres database with pgvector, such as a free [Neon](https://neon.com) project.
+You need Python 3.13, Node 22, a Postgres database with pgvector, such as a free [Neon](https://neon.com) project, and a free [Gemini API key](https://aistudio.google.com/apikey).
 
 **Backend**, in PowerShell from the project folder:
 
@@ -36,7 +36,7 @@ py -3.13 -m venv .venv
 Copy-Item .env.example .env
 ```
 
-Put your connection string in `backend/.env`, then:
+Put your connection string and Gemini key in `backend/.env`, then:
 
 ```powershell
 .venv\Scripts\alembic upgrade head
@@ -53,7 +53,7 @@ npm run dev
 
 Open http://localhost:5173.
 
-There is no page for indexing yet. To try it, open http://localhost:8000/docs, choose `POST /api/repositories`, and send `{"url": "https://github.com/pallets/flask"}`. Then use `GET /api/repositories/{repository_id}` to see the result.
+There is no page for indexing yet. To try it, open http://localhost:8000/docs, choose `POST /api/repositories`, and send `{"url": "https://github.com/pallets/flask"}`. Then use `GET /api/repositories/{repository_id}` to follow its progress, and `POST /api/repositories/{repository_id}/search` to search it. On the free Gemini tier, expect about a minute for every 100 chunks.
 
 ## Tests
 

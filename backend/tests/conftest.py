@@ -11,16 +11,23 @@ import pytest
 TEST_URL = os.environ.get("TEST_DATABASE_URL")
 # Set before any app code runs. Environment variables win over backend/.env.
 os.environ["DATABASE_URL"] = TEST_URL or "postgresql://unused:unused@127.0.0.1:1/unused"
+# Never spend the real key's free allowance, even if a test forgets to use a fake.
+os.environ["GEMINI_API_KEY"] = "test-key"
+os.environ["EMBEDDING_MODEL"] = "gemini-embedding-2"
 
 from pathlib import Path  # noqa: E402
 
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy import text  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
+from app import embeddings  # noqa: E402
 from app.db import get_engine  # noqa: E402
+from app.ingest import service  # noqa: E402
 from app.main import app  # noqa: E402
+from tests.helpers import FakeEmbedder  # noqa: E402
 
 
 @pytest.fixture
@@ -54,3 +61,19 @@ def db(migrated: Config):
         with Session(connection, join_transaction_mode="create_savepoint") as session:
             yield session
         transaction.rollback()
+
+
+@pytest.fixture
+def fake_embedder(monkeypatch) -> FakeEmbedder:
+    fake = FakeEmbedder()
+    monkeypatch.setattr(embeddings, "open_embedder", lambda: fake)
+    monkeypatch.setattr(service, "open_embedder", lambda: fake)
+    return fake
+
+
+@pytest.fixture
+def clean_repositories(migrated):
+    """For tests of code that commits, which the 'db' fixture can't roll back."""
+    yield
+    with get_engine().begin() as connection:
+        connection.execute(text("TRUNCATE repositories CASCADE"))

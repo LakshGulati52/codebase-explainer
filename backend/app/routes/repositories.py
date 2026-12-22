@@ -7,10 +7,12 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
+from app.embeddings import EmbeddingError
 from app.ingest import service
 from app.ingest.errors import IngestError
 from app.ingest.github import parse_repo_url
 from app.models import Chunk, File, Repository
+from app.search import Mode, search
 
 router = APIRouter(prefix="/api/repositories", tags=["repositories"])
 
@@ -28,6 +30,7 @@ class RepositoryStatus(BaseModel):
     error: str | None
     files: int
     chunks: int
+    embedded_chunks: int  # reaches 'chunks' when indexing is done
     skipped_files: int
     created_at: datetime
 
@@ -55,10 +58,11 @@ def add_repository(
     return _describe(db, repo)
 
 
+RepositoryId = Annotated[int, Path(ge=1, le=2**63 - 1)]
+
+
 @router.get("/{repository_id}")
-def get_repository(
-    repository_id: Annotated[int, Path(ge=1, le=2**63 - 1)], db: Session = Depends(get_db)
-) -> RepositoryStatus:
+def get_repository(repository_id: RepositoryId, db: Session = Depends(get_db)) -> RepositoryStatus:
     service.fail_stale_jobs(db)
     repo = db.get(Repository, repository_id)
     if repo is None:
@@ -66,10 +70,65 @@ def get_repository(
     return _describe(db, repo)
 
 
+class SearchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=500)
+    mode: Mode = "hybrid"
+    limit: int = Field(default=8, ge=1, le=20)
+
+
+class SearchHit(BaseModel):
+    path: str
+    kind: str
+    symbol: str | None
+    start_line: int
+    end_line: int
+    content: str
+    score: float
+    ranks: dict[str, int]
+
+
+class SearchResponse(BaseModel):
+    mode: Mode  # 'keyword' if hybrid was asked for but embeddings were unavailable
+    results: list[SearchHit]
+
+
+@router.post("/{repository_id}/search")
+def search_repository(
+    repository_id: RepositoryId, request: SearchRequest, db: Session = Depends(get_db)
+) -> SearchResponse:
+    repo = db.get(Repository, repository_id)
+    if repo is None:
+        raise HTTPException(404, "Repository not found")
+    if repo.status != "ready":
+        raise HTTPException(409, "This repository is not ready to search yet.")
+    # Postgres can't store NUL, so no chunk can contain it.
+    query = request.query.replace("\0", " ")
+    try:
+        mode, results = search(db, repo, query, request.mode, request.limit)
+    except EmbeddingError as exc:
+        raise HTTPException(503, str(exc)) from exc
+    return SearchResponse(
+        mode=mode,
+        results=[
+            SearchHit(
+                path=result.path,
+                kind=result.chunk.kind,
+                symbol=result.chunk.symbol,
+                start_line=result.chunk.start_line,
+                end_line=result.chunk.end_line,
+                content=result.chunk.content,
+                score=result.score,
+                ranks=result.ranks,
+            )
+            for result in results
+        ],
+    )
+
+
 def _describe(db: Session, repo: Repository) -> RepositoryStatus:
-    def count(table: type[File] | type[Chunk]) -> int:
-        query = select(func.count()).select_from(table).where(table.repository_id == repo.id)
-        return db.scalar(query) or 0
+    def count(table: type[File] | type[Chunk], *conditions) -> int:
+        query = select(func.count()).select_from(table)
+        return db.scalar(query.where(table.repository_id == repo.id, *conditions)) or 0
 
     return RepositoryStatus(
         id=repo.id,
@@ -80,6 +139,7 @@ def _describe(db: Session, repo: Repository) -> RepositoryStatus:
         error=repo.error,
         files=count(File),
         chunks=count(Chunk),
+        embedded_chunks=count(Chunk, Chunk.embedding.is_not(None)),
         skipped_files=repo.skipped_files,
         created_at=repo.created_at,
     )

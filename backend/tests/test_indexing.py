@@ -5,6 +5,7 @@ import pytest
 from sqlalchemy import func, select, text, update
 from sqlalchemy.orm import Session
 
+from app import embeddings
 from app.db import get_engine
 from app.ingest import limits, service
 from app.ingest.github import GitHub, Snapshot
@@ -32,15 +33,12 @@ class FakeGitHub:
 
 
 @pytest.fixture
-def fake_github(migrated, monkeypatch):
+def fake_github(clean_repositories, fake_embedder, monkeypatch):
     fake = FakeGitHub()
     monkeypatch.setattr(
         service, "open_github", lambda: GitHub(transport=httpx2.MockTransport(fake))
     )
-    yield fake
-    # These tests commit, so clean up by hand.
-    with get_engine().begin() as connection:
-        connection.execute(text("TRUNCATE repositories CASCADE"))
+    return fake
 
 
 def test_link_becomes_searchable_chunks(client, fake_github):
@@ -52,6 +50,7 @@ def test_link_becomes_searchable_chunks(client, fake_github):
     assert status["status"] == "ready"
     assert (status["files"], status["chunks"], status["skipped_files"]) == (1, 2, 1)
     assert status["commit_sha"] == SHA
+    assert status["embedded_chunks"] == 2
 
     with Session(get_engine()) as db:
         query = func.websearch_to_tsquery("simple", "user")
@@ -104,7 +103,7 @@ def test_interrupted_job_is_marked_failed(client, fake_github):
         repo, started = service.queue_repository(db, Snapshot("octo", "demo", SHA))
         assert started
         assert service.queue_repository(db, Snapshot("octo", "demo", SHA)) == (repo, False)
-        db.execute(update(Repository).values(queued_at=text("now() - interval '1 hour'")))
+        db.execute(update(Repository).values(last_active_at=text("now() - interval '1 hour'")))
         db.commit()
         repo_id = repo.id
     status = client.get(f"/api/repositories/{repo_id}").json()
@@ -123,3 +122,46 @@ def test_bad_link_and_unknown_id(client, fake_github):
     assert client.post("/api/repositories", json={"url": "http://localhost/a/b"}).status_code == 422
     assert client.get("/api/repositories/999999").status_code == 404
     assert client.get(f"/api/repositories/{2**70}").status_code == 422
+
+
+def test_retry_continues_after_the_embedding_limit(client, fake_github, fake_embedder, monkeypatch):
+    monkeypatch.setattr(embeddings, "MAX_BATCH_TEXTS", 1)
+    fake_embedder.fail_after = 1
+    fake_embedder.error = embeddings.DailyLimitReached("limit used up")
+    repo_id = client.post("/api/repositories", json=LINK).json()["id"]
+    status = client.get(f"/api/repositories/{repo_id}").json()
+    assert (status["status"], status["error"]) == ("failed", "limit used up")
+    assert (status["chunks"], status["embedded_chunks"]) == (2, 1)
+
+    fake_embedder.fail_after = None
+    client.post("/api/repositories", json=LINK)
+    status = client.get(f"/api/repositories/{repo_id}").json()
+    assert (status["status"], status["embedded_chunks"]) == ("ready", 2)
+    assert fake_github.downloads == 1
+    assert len(fake_embedder.embedded) == 2  # nothing was embedded twice
+
+
+def test_unchanged_code_is_not_embedded_again(client, fake_github, fake_embedder):
+    client.post("/api/repositories", json=LINK)
+    assert len(fake_embedder.embedded) == 2
+    with Session(get_engine()) as db:
+        db.execute(update(Repository).values(commit_sha="b" * 40))
+        db.commit()
+
+    fake_github.archive = make_archive(
+        {"app.py": "import os\n\n\ndef getUser():\n    return 1\n\n\ndef new():\n    pass\n"}
+    )
+    repo_id = client.post("/api/repositories", json=LINK).json()["id"]
+    assert client.get(f"/api/repositories/{repo_id}").json()["embedded_chunks"] == 3
+    assert len(fake_embedder.embedded) == 3  # only new() was sent
+
+
+def test_changing_the_model_embeds_again(client, fake_github, fake_embedder):
+    repo_id = client.post("/api/repositories", json=LINK).json()["id"]
+    with Session(get_engine()) as db:
+        db.execute(update(Repository).values(embedding_model="older-model"))
+        db.execute(update(Chunk).values(embedding_key="older-key"))
+        db.commit()
+    assert client.post("/api/repositories", json=LINK).status_code == 202
+    assert client.get(f"/api/repositories/{repo_id}").json()["status"] == "ready"
+    assert len(fake_embedder.embedded) == 4
