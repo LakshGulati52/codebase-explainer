@@ -2,7 +2,9 @@
 
 from collections.abc import Iterator
 from functools import lru_cache
+from typing import Annotated
 
+from fastapi import Depends
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session
 
@@ -25,6 +27,11 @@ def get_engine() -> Engine:
 
 
 def get_db() -> Iterator[Session]:
-    """FastAPI dependency: one session per request, always closed afterwards."""
+    """One session per request, always closed afterwards."""
     with Session(get_engine()) as session:
         yield session
+
+
+# scope="function" closes the session as soon as the route returns. By default FastAPI
+# waits for background tasks too, which would hold a connection for a whole indexing job.
+Db = Annotated[Session, Depends(get_db, scope="function")]

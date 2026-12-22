@@ -1,12 +1,12 @@
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Path, Response
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Path, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.db import get_db
+from app.db import Db
 from app.embeddings import EmbeddingError
 from app.ingest import service
 from app.ingest.errors import IngestError
@@ -40,7 +40,7 @@ def add_repository(
     request: RepositoryRequest,
     background: BackgroundTasks,
     response: Response,
-    db: Session = Depends(get_db),
+    db: Db,
 ) -> RepositoryStatus:
     """Start indexing and reply at once. The page then polls the status below."""
     try:
@@ -62,7 +62,7 @@ RepositoryId = Annotated[int, Path(ge=1, le=2**63 - 1)]
 
 
 @router.get("/{repository_id}")
-def get_repository(repository_id: RepositoryId, db: Session = Depends(get_db)) -> RepositoryStatus:
+def get_repository(repository_id: RepositoryId, db: Db) -> RepositoryStatus:
     service.fail_stale_jobs(db)
     repo = db.get(Repository, repository_id)
     if repo is None:
@@ -94,7 +94,7 @@ class SearchResponse(BaseModel):
 
 @router.post("/{repository_id}/search")
 def search_repository(
-    repository_id: RepositoryId, request: SearchRequest, db: Session = Depends(get_db)
+    repository_id: RepositoryId, request: SearchRequest, db: Db
 ) -> SearchResponse:
     repo = db.get(Repository, repository_id)
     if repo is None:

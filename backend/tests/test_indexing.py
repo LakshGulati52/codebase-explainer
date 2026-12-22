@@ -20,10 +20,12 @@ class FakeGitHub:
         {"app.py": "import os\n\n\ndef getUser():\n    return 1\n", "bad.py": b"\xff"}
     )
     downloads = 0
+    connections_in_use = None
 
     def __call__(self, request):
         if request.url.host == "codeload.github.com":
             self.downloads += 1
+            self.connections_in_use = get_engine().pool.checkedout()
             return httpx2.Response(200, content=iter([self.archive]))
         if request.url.path.endswith("/commits"):
             return httpx2.Response(200, json=[{"sha": SHA}])
@@ -165,3 +167,9 @@ def test_changing_the_model_embeds_again(client, fake_github, fake_embedder):
     assert client.post("/api/repositories", json=LINK).status_code == 202
     assert client.get(f"/api/repositories/{repo_id}").json()["status"] == "ready"
     assert len(fake_embedder.embedded) == 4
+
+
+def test_no_database_connection_is_held_while_downloading(client, fake_github):
+    """Neon closes connections left idle in a transaction, and we only have five."""
+    client.post("/api/repositories", json=LINK)
+    assert fake_github.connections_in_use == 0

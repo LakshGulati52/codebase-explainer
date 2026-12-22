@@ -36,11 +36,15 @@ One example proves little. Milestone 4 measures all three on about 30 questions.
 
 ## Working within the free limit
 
-The free tier refused more than **100 chunks a minute** when this was tested, so a large repository takes several minutes.
+When this was tested, the free tier allowed **100 chunks a minute and 1,000 a day**. Each question also uses one. Flask has 1,038 chunks, so it can't be indexed in a single day, and nobody else could index anything that day either.
 
 - Vectors are saved after every batch. If a job fails, submitting the link again continues from there.
 - Each chunk stores a hash of its embedded text. If a new commit leaves a function unchanged, its vector is copied instead of requested again.
 - For a per-minute limit, the code waits as long as Google asks. For a daily limit, it stops and says so.
+
+## A bug worth remembering
+
+While Flask was indexing, Neon closed a connection for being "idle in transaction". By default, FastAPI keeps a request's database session open until its background tasks finish, so every long job held one of our five connections. Short tests never showed it. Closing the session as soon as the route returns fixed it, and a test now checks that no connection is in use during a download.
 
 ## Interview questions to practise
 

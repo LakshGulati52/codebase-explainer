@@ -6,12 +6,11 @@
 
 import logging
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, HTTPException
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
 
-from app.db import get_db
+from app.db import Db
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/health", tags=["health"])
@@ -23,7 +22,7 @@ def live() -> dict[str, str]:
 
 
 @router.get("/ready")
-def ready(db: Session = Depends(get_db)) -> dict[str, str]:
+def ready(db: Db) -> dict[str, str]:
     try:
         db.execute(text("SELECT 1"))
     except SQLAlchemyError as exc:
