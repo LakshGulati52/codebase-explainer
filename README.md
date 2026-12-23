@@ -9,7 +9,7 @@ Paste a public GitHub repository link, ask questions about the code, and get ans
 - **Citations checked by the server**: a citation to lines the model wasn't shown is removed.
 - **Accounts and saved chats**, with usage limits that keep the site inside free hosting.
 
-**Status:** online. Measuring search quality (milestone 4) is in progress.
+**Status:** online, with all nine planned milestones finished.
 
 ## How it works
 
@@ -44,9 +44,22 @@ flowchart LR
 | `backend/app/ingest` | Safe download, archive reading and code chunking |
 | `backend/alembic` | Database migrations |
 | `backend/tests` | Tests that run against a real Postgres |
+| `backend/eval` | Search questions, scoring script and results |
 | `frontend/src` | React app |
 | `docs` | Design notes for each milestone |
 | `render.yaml`, `frontend/vercel.json` | Hosting setup ([how to deploy](docs/milestone-9-deployment.md)) |
+
+## How good is the search?
+
+Measured on 40 questions with known right answers, at fixed commits. The app sends the best 8 pieces to the model.
+
+| Search | Flask, 30 questions: top 5 | top 8 | cxxopts (C++), 10 questions: top 5 | top 8 |
+|---|---|---|---|---|
+| Keyword | 50% | 63% | 60% | 60% |
+| Vector (meaning) | 80% | 87% | 70% | 90% |
+| Hybrid, used by the app | 77% | 83% | 70% | 80% |
+
+Hybrid found every Flask question that names something in the code (10 of 10 in the top 5), but vector search did better on reworded questions. [What the results mean, and their limits](docs/milestone-4-evaluation.md).
 
 ## Run it on Windows
 
